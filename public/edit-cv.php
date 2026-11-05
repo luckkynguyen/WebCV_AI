@@ -1,4 +1,5 @@
 <?php
+<<<<<<< Updated upstream
 
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/db.php';
@@ -133,3 +134,10 @@ try {
     <script src="js/form.js?v=3"></script>
 </body>
 </html>
+=======
+require_once __DIR__ . '/../includes/auth.php';
+requireLogin();
+$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+if (!$id) { header('Location: dashboard.php#my-cvs'); exit; }
+header('Location: create-cv-form.php?id=' . $id); exit;
+>>>>>>> Stashed changes
