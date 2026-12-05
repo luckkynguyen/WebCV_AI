@@ -18,8 +18,8 @@ define('DB_PASS', '');
 define('DB_CHARSET', 'utf8mb4');
 
 // Cấu hình Google Gemini API
-define('GEMINI_API_KEY', 'YOUR_GEMINI_API_KEY_HERE');
-define('GEMINI_API_URL', 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent');
+define('GEMINI_API_KEY', 'DAN_API_KEY_MOI_VAO_DAY');
+define('GEMINI_API_URL', 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent');
 
 // Cấu hình Session & Timezone
 if (session_status() === PHP_SESSION_NONE) {

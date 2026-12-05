@@ -959,12 +959,9 @@ a {
 }
 
 
-.cv-actions button,
-.cv-actions a {
+.cv-actions button {
 
     border: none;
-
-    display: inline-block;
 
     padding: 8px 14px;
 
@@ -987,12 +984,6 @@ a {
 
 }
 
-.cv-actions a {
-
-    text-decoration: none;
-
-}
-
 
 .edit {
 
@@ -1012,8 +1003,7 @@ a {
 }
 
 
-.cv-actions button:hover,
-.cv-actions a:hover {
+.cv-actions button:hover {
 
     transform: translateY(-2px);
 
@@ -1281,8 +1271,6 @@ a {
     }
 
 }
-<<<<<<< Updated upstream
-=======
 
 
 
@@ -1322,4 +1310,3 @@ a {
 .cv-actions a.edit, .cv-actions button.edit { background: #e8f7ef; color: #167448; }
 .cv-actions button.delete, .cv-actions a.delete { background: #fff0f0; color: #b42332; }
 .cv-actions form { display: inline-flex; margin: 0; }
->>>>>>> Stashed changes

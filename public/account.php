@@ -142,12 +142,10 @@ function h($value)
             <?php if ($flash): ?><div class="notice notice-<?= h($flash['type']) ?>" role="status"><?= h($flash['message']) ?></div><?php endif; ?><?php foreach ($errors as $error): ?><div class="account-alert" role="alert"><?= h($error) ?></div><?php endforeach; ?>
             <section class="account-card">
                 <h2>Thông tin cá nhân</h2>
-                <p>Quản lý tên hiển thị và thông tin đăng nhập.</p>
                 <form class="account-form" method="post"><input type="hidden" name="action" value="profile"><label>Họ và tên<input name="full_name" value="<?= h($_POST['full_name'] ?? $user['full_name']) ?>" maxlength="255" required></label><label>Email<input value="<?= h($user['email']) ?>" disabled></label><label>Ngày tạo tài khoản<input value="<?= h($user['created_at']) ?>" disabled></label><button type="submit">Lưu thông tin</button></form>
             </section>
             <section class="account-card">
                 <h2>Đổi mật khẩu</h2>
-                <p>Chọn mật khẩu mới có ít nhất 8 ký tự.</p>
                 <form class="account-form" method="post"><input type="hidden" name="action" value="password"><label>Mật khẩu hiện tại<input type="password" name="current_password" autocomplete="current-password" required></label><label>Mật khẩu mới<input type="password" name="new_password" minlength="8" autocomplete="new-password" required></label><label>Nhập lại mật khẩu mới<input type="password" name="confirm_password" minlength="8" autocomplete="new-password" required></label><button type="submit">Cập nhật mật khẩu</button></form>
             </section>
         </div>

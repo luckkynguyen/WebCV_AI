@@ -30,25 +30,11 @@ if (!$currentUser) {
 }
 
 $displayName = $currentUser['full_name'] ?: $currentUser['email'];
-<<<<<<< Updated upstream
-
-$cvStatement = $pdo->prepare(
-    'SELECT cvs.id, cvs.title, cvs.updated_at, templates.name AS template_name
-     FROM cvs
-     LEFT JOIN templates ON templates.id = cvs.template_id
-     WHERE cvs.user_id = :user_id
-     ORDER BY cvs.updated_at DESC, cvs.id DESC
-     LIMIT 10'
-);
-$cvStatement->execute(['user_id' => getCurrentUserId()]);
-$cvs = $cvStatement->fetchAll();
-=======
 $cvStmt = $pdo->prepare('SELECT c.id,c.title,c.template_id,c.updated_at,t.name AS template_name FROM cvs c LEFT JOIN templates t ON t.id=c.template_id WHERE c.user_id=? ORDER BY c.updated_at DESC');
 $cvStmt->execute([getCurrentUserId()]);
 $userCvs = $cvStmt->fetchAll();
 $flash = getFlashMessage();
 
->>>>>>> Stashed changes
 ?>
 
 <!DOCTYPE html>
@@ -216,16 +202,12 @@ $flash = getFlashMessage();
             </div>
 
 
-<<<<<<< Updated upstream
-            <a class="create-button" href="create-cv-form.php">
-=======
             <!-- NÚT TẠO CV -->
 
             <a
                 href="create-cv-form.php"
                 class="create-button"
             >
->>>>>>> Stashed changes
                 + Tạo CV mới
             </a>
 
@@ -330,14 +312,10 @@ $flash = getFlashMessage();
                         </p>
 
 
-<<<<<<< Updated upstream
-                        <a href="create-cv-form.php">
-=======
                         <!-- ĐÃ SỬA LINK -->
 
-                        <a href="create-cv-form.php">
+                        <a href="cv-templates.html">
 
->>>>>>> Stashed changes
                             Tạo CV bằng Form
 
                             <span>→</span>
@@ -378,62 +356,14 @@ $flash = getFlashMessage();
                 </div>
 
 
-<<<<<<< Updated upstream
-                <span><?= count($cvs) ?> CV</span>
-=======
                 <a href="dashboard.php#my-cvs">
                     Xem tất cả →
                 </a>
->>>>>>> Stashed changes
 
             </div>
 
 
 
-<<<<<<< Updated upstream
-            <div class="cv-list">
-                <?php if ($cvs === []): ?>
-                    <p>Chưa có CV nào. Hãy tạo CV đầu tiên bằng form.</p>
-                <?php else: ?>
-                    <?php foreach ($cvs as $cv): ?>
-                        <div class="cv-item">
-                            <div class="cv-preview">
-                                <div class="mini-cv">
-                                    <div class="mini-top">
-                                        <div></div>
-                                        <span></span>
-                                    </div>
-                                    <div class="mini-title"></div>
-                                    <div class="mini-line"></div>
-                                    <div class="mini-line short"></div>
-                                    <div class="mini-title second"></div>
-                                    <div class="mini-line"></div>
-                                    <div class="mini-line short"></div>
-                                </div>
-                            </div>
-
-                            <div class="cv-details">
-                                <div class="cv-name-row">
-                                    <h3><?= htmlspecialchars($cv['title'], ENT_QUOTES, 'UTF-8') ?></h3>
-                                </div>
-
-                                <p class="update">
-                                    Cập nhật: <?= htmlspecialchars(date('d/m/Y H:i', strtotime($cv['updated_at'])), ENT_QUOTES, 'UTF-8') ?>
-                                </p>
-
-                                <div class="template">
-                                    <span>Template</span>
-                                    <strong><?= htmlspecialchars($cv['template_name'] ?: 'Không xác định', ENT_QUOTES, 'UTF-8') ?></strong>
-                                </div>
-
-                                <div class="cv-actions">
-                                    <a class="view" href="preview.php?cv_id=<?= (int) $cv['id'] ?>">◉ Xem CV</a>
-                                </div>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-=======
             <div class="cv-list" id="my-cvs">
                 <?php if (!$userCvs): ?>
                     <div class="cv-item" style="padding:28px;display:block;text-align:center">
@@ -456,7 +386,6 @@ $flash = getFlashMessage();
                         </div>
                     </article>
                 <?php endforeach; endif; ?>
->>>>>>> Stashed changes
             </div>
         </section>
 

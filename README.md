@@ -42,3 +42,22 @@
 - Nút **Xuất PDF** mở hộp thoại in của trình duyệt. Chọn **Save as PDF / Lưu dưới dạng PDF** để tải tệp.
 - Nếu đã cài database từ trước, hãy chọn database `cv_app` trong phpMyAdmin và import `database_update_templates.sql` để thêm đủ 8 mẫu. Khi tạo database mới, dùng `database.sql`.
 - Đã chạy `php -l` cho các file PHP. Cần kiểm tra kết nối MySQL trên máy chạy XAMPP của bạn trước khi sử dụng.
+
+
+## Chat AI tạo CV (đã tích hợp)
+
+1. Mở `includes/config.php`.
+2. Tìm dòng `define('GEMINI_API_KEY', 'YOUR_GEMINI_API_KEY_HERE');`.
+3. Thay `YOUR_GEMINI_API_KEY_HERE` bằng API key lấy từ Google AI Studio. Không dán key vào JavaScript hoặc gửi key cho người khác.
+4. Bật Apache và MySQL trong XAMPP, đảm bảo database `cv_app` đã được import.
+5. Đăng nhập website, vào Dashboard → **Chat với AI**.
+6. Trả lời các câu hỏi của trợ lý. Khi AI tóm tắt và hỏi xác nhận, hãy đồng ý tạo CV.
+7. Bấm **Tạo CV của tôi**. Website sẽ lưu CV vào bảng `cvs` của tài khoản hiện tại và chuyển đến trang xem trước.
+
+### Nếu chat báo lỗi
+- `Bạn chưa nhập Gemini API key`: kiểm tra lại `GEMINI_API_KEY` trong `includes/config.php`.
+- `PHP chưa bật extension cURL`: mở XAMPP → Apache → Config → PHP (php.ini), tìm `;extension=curl`, bỏ dấu `;`, lưu và khởi động lại Apache.
+- Lỗi quota/429: API key đã chạm hạn mức hoặc bị giới hạn; kiểm tra Google AI Studio.
+- Lỗi kết nối database: kiểm tra `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`.
+
+API key chỉ được dùng trong PHP ở máy chủ, không được nhúng vào mã JavaScript. Model đang cấu hình là `gemini-3.8-flash`; nếu Google thay đổi quyền truy cập model, có thể cập nhật endpoint `GEMINI_API_URL` trong `includes/config.php`.

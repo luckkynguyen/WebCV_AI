@@ -47,7 +47,7 @@ $userStmt=$pdo->prepare('SELECT full_name,email FROM users WHERE id=? LIMIT 1');
                 <div>
                     <h1>Chọn mẫu CV của bạn</h1>
                     <p>
-                        Hơn 8 mẫu CV chuyên nghiệp được thiết kế phù hợp
+                        8 mẫu CV chuyên nghiệp với bố cục thực tế khác nhau, phù hợp
                         với nhiều ngành nghề khác nhau.
                     </p>
                 </div>

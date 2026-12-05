@@ -1,0 +1,27 @@
+HUONG DAN CHAY CHAT AI - WEBCV_AI
+
+1. QUAN TRONG: API key cũ đã xuất hiện trong file ZIP bạn gửi. Hãy vào Google AI Studio, thu hồi (revoke/delete) key cũ và tạo key mới.
+2. Mở includes/config.php.
+3. Tìm dòng:
+   define('GEMINI_API_KEY', 'DAN_API_KEY_MOI_VAO_DAY');
+   Dán API key MỚI vào giữa hai dấu nháy. Không gửi key lên GitHub hoặc cho người khác.
+4. Kiểm tra cấu hình MySQL trong config.php (DB_NAME, DB_USER, DB_PASS, DB_PORT).
+5. Bật Apache, MySQL trong XAMPP/Laragon và mở:
+   http://localhost/WebCV_AI_fixed/public/create-cv-chat.php
+   Nếu thư mục dự án của bạn vẫn tên WebCV_AI thì dùng:
+   http://localhost/WebCV_AI/public/create-cv-chat.php
+6. Tài khoản cần đăng nhập trước khi mở trang chat.
+7. PHP cần bật extension=curl và extension=pdo_mysql trong php.ini; sau khi bật hãy restart Apache.
+
+CÁC THAY ĐỔI:
+- AI phỏng vấn linh hoạt theo vị trí; riêng Marketing có gợi ý Content, Digital, Social Media, SEO, quảng cáo...
+- Người dùng kể tự nhiên; AI tự biên tập thành câu CV chuyên nghiệp.
+- Không tự bịa số liệu, kinh nghiệm, kỹ năng hoặc bằng cấp.
+- Có thể tạo CV cho sinh viên/chưa có kinh nghiệm bằng dự án, bài tập, hoạt động và kỹ năng.
+- Tự chuyển sang model Gemini dự phòng khi model chính bị lỗi máy chủ/quá tải tạm thời.
+- Khi gửi lỗi, câu người dùng vừa nhập được giữ lại để gửi lại.
+- Model chính: gemini-3.8-flash; model dự phòng: gemini-3.7-flash, gemini-3.5-flash.
+
+LƯU Ý:
+- Model dự phòng chỉ hỗ trợ khi lỗi tạm thời 5xx/timeout. Nếu 429 là hết quota hoặc bị giới hạn lượt gọi, cần kiểm tra quota/billing/giới hạn API trong Google AI Studio.
+- Thông báo quá tải không đồng nghĩa chắc chắn lỗi do code; có thể do dịch vụ Gemini hoặc quota của key.
