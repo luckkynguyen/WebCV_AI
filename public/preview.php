@@ -48,12 +48,23 @@ function itemRows($items, $kind = ''): string
     if (!$hasContent) continue;
     $title = $item['position'] ?? $item['name'] ?? $item['school'] ?? $item['company'] ?? $item['major'] ?? '';
     $subtitle = $item['major'] ?? $item['company'] ?? $item['issuer'] ?? $item['organization'] ?? '';
-    $period = $item['period'] ?? $item['date'] ?? $item['issued_at'] ?? '';
+    $period = $item['period'] ?? $item['date'] ?? $item['issued_at'] ?? $item['year'] ?? '';
     $html .= '<div class="entry">';
     if ($title !== '') $html .= '<div class="entry-heading"><strong>' . ph($title) . '</strong>' . ($period !== '' ? '<span>' . ph($period) . '</span>' : '') . '</div>';
     if ($subtitle !== '' && $subtitle !== $title) $html .= '<div class="entry-subtitle">' . ph($subtitle) . '</div>';
     foreach ($item as $key => $value) {
-      if (!is_scalar($value) || trim((string)$value) === '' || in_array($key, ['position', 'name', 'school', 'company', 'major', 'period', 'date', 'issued_at'], true)) continue;
+      if ($key === 'tech_stack') {
+        $technologies = is_array($value) ? $value : [$value];
+        $technologies = array_values(array_filter(array_map(
+          static fn($technology) => is_scalar($technology) ? trim((string)$technology) : '',
+          $technologies
+        )));
+        if ($technologies !== []) {
+          $html .= '<p><span class="entry-label">Công nghệ:</span> ' . ph(implode(', ', $technologies)) . '</p>';
+        }
+        continue;
+      }
+      if (!is_scalar($value) || trim((string)$value) === '' || in_array($key, ['position', 'name', 'school', 'company', 'major', 'period', 'date', 'issued_at', 'year', 'issuer', 'organization'], true)) continue;
       $label = ucfirst(str_replace('_', ' ', $key));
       $html .= '<p>' . (in_array($key, ['description', 'details', 'role', 'gpa', 'credential_id', 'link'], true) ? '<span class="entry-label">' . ph($label) . ':</span> ' : '') . ph($value) . '</p>';
     }

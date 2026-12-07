@@ -1,8 +1,14 @@
 <?php
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
-requireLogin();
+require_once __DIR__ . '/../includes/functions.php';
 header('Content-Type: application/json; charset=utf-8');
+
+if (!isLoggedIn()) {
+    http_response_code(401);
+    echo json_encode(['success' => false, 'message' => 'Vui lòng đăng nhập để lưu CV.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -44,6 +50,17 @@ if (isset($data['personal']['avatar'])) {
     if ($avatar !== '' && !preg_match('#^uploads/avatars/user-' . (int)getCurrentUserId() . '-[a-f0-9]+\.(jpg|png|webp)$#', $avatar)) {
         unset($data['personal']['avatar']);
     }
+}
+
+$errors = validateCvData($data);
+if ($errors !== []) {
+    http_response_code(422);
+    echo json_encode([
+        'success' => false,
+        'message' => 'Dữ liệu CV không hợp lệ.',
+        'errors' => $errors,
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
 }
 
 $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
