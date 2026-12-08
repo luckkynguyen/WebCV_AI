@@ -1,0 +1,44 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6fb;color:#20243a;font-family:Inter,system-ui,-apple-system,sans-serif}
+.main.chat-main{margin-left:245px;min-height:100vh;padding:30px;display:flex;flex-direction:column;max-height:100vh}
+.chat-page-heading{max-width:1000px;width:100%;margin:0 auto 20px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.chat-page-heading h1{font-size:27px;margin:5px 0}.chat-page-heading p{margin:0;color:#70788c}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:1.5px;color:#6b5cff}
+.back-link{color:#5b54df;text-decoration:none;font-weight:700;white-space:nowrap}
+.chat-shell{width:100%;max-width:1000px;margin:0 auto;background:#fff;border:1px solid #e7e9f1;border-radius:20px;box-shadow:0 15px 45px #25284a0b;display:flex;flex-direction:column;flex:1;min-height:400px;overflow:hidden}
+.chat-top{height:76px;flex-shrink:0;padding:14px 20px;border-bottom:1px solid #edf0f5;display:flex;align-items:center;gap:12px}
+.bot-avatar,.message-avatar{width:38px;height:38px;border-radius:13px;background:#6b5cff;color:white;display:grid;place-items:center;font-weight:800;flex-shrink:0}
+.chat-top strong{display:block}.chat-top span{display:block;font-size:12px;color:#778095;margin-top:4px}.chat-top span i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#25b77a;margin-right:5px}
+.reset-chat{margin-left:auto;border:1px solid #e4e6ef;background:#fff;border-radius:9px;padding:9px 12px;color:#626b80;cursor:pointer}
+.chat-messages{padding:24px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:18px}
+.message-row{display:flex;align-items:flex-start;gap:10px;max-width:88%}.user-row{align-self:flex-end;flex-direction:row-reverse}
+.message-avatar{width:31px;height:31px;border-radius:10px;font-size:13px}.user-avatar{background:#e9eaff;color:#5c54d9;font-size:10px}
+.message-bubble{background:#f3f4f9;border-radius:4px 15px 15px 15px;padding:12px 15px;color:#34394d;line-height:1.6;overflow-wrap:anywhere}
+.user-row .message-bubble{background:#6558e8;color:white;border-radius:15px 4px 15px 15px}
+.message-bubble p{margin:0 0 8px;white-space:pre-wrap}.message-bubble p:last-child{margin-bottom:0}.message-bubble strong{display:block;margin-bottom:5px}
+.chat-footer{border-top:1px solid #edf0f5;padding:14px 18px 12px;flex-shrink:0}
+.chat-hint{font-size:12px;color:#81899a;margin:0 0 10px}
+.chat-input-row{display:flex;gap:10px;align-items:flex-end;border:1px solid #dfe2ed;border-radius:14px;padding:8px 9px 8px 14px}
+.chat-input-row:focus-within{border-color:#8178f5;box-shadow:0 0 0 3px #7165ed18}
+.chat-input-row textarea{border:0;outline:0;resize:none;flex:1;min-height:42px;max-height:120px;padding:10px 0;font:inherit;color:#252a3d}
+.chat-input-row button{width:42px;height:42px;border:0;border-radius:11px;background:#6659e8;color:#fff;font-size:21px;cursor:pointer}
+.chat-input-row button:disabled{opacity:.55;cursor:wait}
+.chat-disclaimer{font-size:11px;color:#9a9faf;margin-top:9px;text-align:center}
+.typing{display:flex;gap:5px;align-items:center;min-width:58px;padding:17px}.typing span{width:6px;height:6px;border-radius:50%;background:#8983d9;animation:typing 1s infinite ease-in-out}.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes typing{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+.create-result{margin:0 0 5px 41px;padding:16px;border:1px solid #dcd9ff;background:#f7f6ff;border-radius:14px;max-width:500px}
+.create-result strong{color:#5148cf}.create-result p{font-size:13px;line-height:1.5;color:#626b80}
+.create-cv-button{border:0;background:#6558e8;color:#fff;padding:11px 16px;border-radius:10px;font-weight:700;cursor:pointer}.create-cv-button:disabled{opacity:.6;cursor:wait}
+@media(max-width:760px){.main.chat-main{margin:0;padding:15px;max-height:none;height:calc(100vh - 0px)}.chat-page-heading h1{font-size:22px}.chat-page-heading{align-items:flex-start}.chat-shell{min-height:550px}.chat-messages{padding:16px}.message-row{max-width:96%}.chat-top{padding:12px}.reset-chat{font-size:11px;padding:8px}.chat-footer{padding:12px}}
+
+/* Chọn mẫu, ảnh đại diện và chứng chỉ sau khi AI hoàn tất phỏng vấn */
+.cv-finalize{width:min(100%,760px);padding:20px;margin:18px 0;background:#fff;border:1px solid #e2e6f0;border-radius:16px;color:#273044}
+.cv-finalize h3{font-size:14px;margin:20px 0 10px;color:#30384b}
+.template-choice-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.template-choice{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;padding:11px;border:1px solid #e0e4ed;border-radius:11px;background:#fff;color:#30384b;cursor:pointer}
+.template-choice.selected{border:2px solid #635bff;background:#f4f3ff;padding:10px}
+.template-swatch{height:35px;width:100%;border-radius:6px;background:linear-gradient(90deg,var(--swatch) 0 30%,#f3f4f7 30% 100%);border:1px solid #e4e6eb}
+.template-choice b{font-size:12px}.template-choice small{font-size:10px;color:#778096}
+.finalize-avatar-row{display:flex;align-items:center;gap:14px}.finalize-avatar-preview{width:76px;height:76px;object-fit:cover;border-radius:50%;border:2px solid #e3e6ef}.finalize-avatar-row small{display:block;color:#778096;margin-top:6px}
+.chat-cert-list{display:grid;gap:8px}.chat-cert-row{display:grid;grid-template-columns:1.3fr 1fr .7fr 1fr 34px;gap:7px}.chat-cert-row input{min-width:0;border:1px solid #dfe3ec;border-radius:8px;padding:9px;font:inherit;font-size:12px}.chat-cert-row button{border:0;border-radius:8px;background:#fff0f0;color:#b42332;font-size:20px;cursor:pointer}.add-certificate{margin-top:9px;border:1px dashed #b9bfd0;background:#fff;border-radius:8px;padding:8px 12px;color:#5148d8;cursor:pointer}.create-cv-button{display:block;margin-top:18px;border:0;border-radius:10px;padding:12px 18px;background:#635bff;color:#fff;font-weight:700;cursor:pointer}.create-cv-button:disabled{opacity:.65;cursor:wait}
+@media(max-width:620px){.template-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.chat-cert-row{grid-template-columns:1fr 1fr}.chat-cert-row button{grid-column:2;justify-self:end;width:34px}}

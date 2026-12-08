@@ -1,0 +1,10 @@
+NANG CAP 8 MAU CV, ANH DAI DIEN VA CHUNG CHI
+
+1. Giai nen ban nay va copy thu muc WebCV_AI vao htdocs, hoac copy cac file da thay doi vao du an hien tai.
+2. Giu nguyen includes/config.php va API key cua ban.
+3. Bat Apache + MySQL. Khong can sua database schema: template_id da co san va data duoc luu JSON.
+4. Luong tao CV thu cong: vao Mau CV -> chon 1 trong 8 mau -> nhap thong tin -> them anh dai dien/chung chi neu co -> Luu CV -> Xuat PDF.
+5. Luong AI: chat den khi AI hoan tat -> chon 1 trong 8 mau -> them anh dai dien/chung chi neu co -> Hoan tat va xem CV -> Xuat PDF.
+6. Anh duoc tai len public/uploads/avatars, chi chap nhan JPG/PNG/WEBP toi da 3MB.
+7. Neu sua ten template trong database, phai giu dung 8 ten: Modern, Professional, Simple, Creative, Student, Executive, Elegant, ATS Friendly.
+8. Xuat PDF hien tai dung nut window.print() tren preview.php; chon Save as PDF trong hop thoai in cua trinh duyet.
