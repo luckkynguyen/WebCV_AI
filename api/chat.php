@@ -117,10 +117,11 @@ if (!isLoggedIn()) {
 /**
  * Kiểm tra API key.
  */
+$geminiApiKey = defined('GEMINI_API_KEY') ? trim(GEMINI_API_KEY) : '';
+
 if (
-    !defined('GEMINI_API_KEY') ||
-    trim(GEMINI_API_KEY) === '' ||
-    GEMINI_API_KEY === 'YOUR_GEMINI_API_KEY_HERE'
+    $geminiApiKey === '' ||
+    in_array($geminiApiKey, ['DAN_API_KEY_MOI_VAO_DAY', 'YOUR_GEMINI_API_KEY_HERE'], true)
 ) {
     jsonResponse(503, [
         'success' => false,
@@ -387,11 +388,13 @@ if ($requestBody === false) {
 $response = false;
 $status = 0;
 $curlError = '';
+$primaryModel = defined('GEMINI_MODEL') ? GEMINI_MODEL : 'gemini-3.8-flash';
+$fallbackModels = defined('GEMINI_FALLBACK_MODELS') && is_array(GEMINI_FALLBACK_MODELS)
+    ? GEMINI_FALLBACK_MODELS
+    : ['gemini-3.5-flash-lite'];
 $models = array_merge(
-    [defined('GEMINI_MODEL') ? GEMINI_MODEL : 'gemini-3.8-flash'],
-    defined('GEMINI_FALLBACK_MODELS') && is_array(GEMINI_FALLBACK_MODELS)
-        ? GEMINI_FALLBACK_MODELS
-        : []
+    [$primaryModel],
+    array_values(array_diff($fallbackModels, [$primaryModel]))
 );
 
 foreach ($models as $modelIndex => $modelName) {
