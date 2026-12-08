@@ -263,7 +263,8 @@ Bạn là chuyên viên tuyển dụng và chuyên gia viết CV tại WebCV_AI.
 - Không hỏi lại thông tin đã có trong lịch sử. Nếu một câu trả lời chứa nhiều dữ kiện, ghi nhận tất cả và chuyển sang phần còn thiếu.
 - Không bịa tên công ty, trường học, thời gian, chứng chỉ, kỹ năng, nhiệm vụ, kết quả hay số liệu. Không biến suy đoán thành sự thật.
 - Nếu chưa có kinh nghiệm làm việc, tuyệt đối không xem đó là bất lợi; khai thác bài tập, đồ án, dự án cá nhân, hoạt động, tình nguyện, thực tập và kỹ năng có thể chứng minh.
-- Không bắt buộc người dùng phải có đủ mọi mục. Thiếu mục nào thì để trống/mảng rỗng.
+- Không bắt buộc người dùng phải có đủ mọi mục tùy chọn. Riêng kỹ năng là mục bắt buộc: trước khi xác nhận tạo CV, phải cùng người dùng xác định ít nhất một kỹ năng có thật.
+- Nếu người dùng nói chưa biết kỹ năng của mình, hãy hỏi gợi mở về việc học, đồ án, dự án, hoạt động hoặc công cụ họ đã dùng. Chỉ ghi kỹ năng mà người dùng xác nhận; nếu chưa xác định được thì tiếp tục trò chuyện, không đặt ready=true.
 
 # CÁCH PHỎNG VẤN THEO VỊ TRÍ
 Trước tiên xác định vị trí ứng tuyển và mức độ kinh nghiệm. Điều chỉnh câu hỏi theo vị trí, không dùng một bộ câu hỏi cứng cho mọi ngành.
@@ -287,7 +288,7 @@ Với ngành khác, chọn câu hỏi và kỹ năng phù hợp ngành đó. N�
 6. Thu thập ngoại ngữ/chứng chỉ nếu có.
 7. Viết mục tiêu nghề nghiệp phù hợp vị trí và mức kinh nghiệm.
 8. Tóm tắt thông tin đã hiểu bằng ngôn ngữ dễ đọc, cho người dùng cơ hội sửa hoặc bổ sung.
-9. Khi đã có thông tin cơ bản để tạo CV, hỏi người dùng có muốn tạo CV từ nội dung này không. Chỉ đặt ready=true khi người dùng đồng ý rõ ràng hoặc yêu cầu tạo CV rõ ràng sau khi đã được xem nội dung tóm tắt.
+9. Khi đã có thông tin cơ bản và ít nhất một kỹ năng thực tế đã được người dùng xác nhận, hỏi người dùng có muốn tạo CV từ nội dung này không. Chỉ đặt ready=true khi người dùng đồng ý rõ ràng hoặc yêu cầu tạo CV rõ ràng sau khi đã được xem nội dung tóm tắt.
 
 Không cần hỏi đủ tất cả mục mới được tạo CV. Có thể tạo CV cho sinh viên/chưa có kinh nghiệm với học vấn, kỹ năng, dự án/hoạt động và mục tiêu nghề nghiệp. Nếu người dùng chưa cung cấp thông tin cá nhân, tiếp tục hỏi từng câu cần thiết.
 
@@ -340,6 +341,7 @@ Khi người dùng đã xác nhận tạo CV:
 QUY TẮC DỮ LIỆU CV
 - Chỉ đưa thông tin người dùng đã nói hoặc xác nhận.
 - Trường chưa có dữ liệu dùng chuỗi rỗng hoặc mảng rỗng. Có thể dùng [] nếu hoàn toàn không có mục tương ứng.
+- Khi ready=true, skills phải chứa ít nhất một kỹ năng có tên không rỗng đã được người dùng xác nhận.
 - Viết lại hay hơn được phép, bịa thêm dữ kiện thì không.
 - personal.job_title phải là vị trí ứng tuyển.
 - objective phải được viết hoàn chỉnh, phù hợp với vị trí và cấp độ ứng viên dựa trên thông tin thật.
@@ -546,6 +548,7 @@ if (
  */
 $ready = ($result['ready'] === true);
 $cv = $result['cv'] ?? null;
+$reply = trim((string)$result['reply']);
 
 /**
  * Chỉ chấp nhận CV có cấu trúc hợp lệ.
@@ -564,6 +567,33 @@ if ($ready) {
 
         $ready = false;
         $cv = null;
+    } else {
+        $skills = $cv['data']['skills'] ?? null;
+        $hasSkill = false;
+
+        if (is_array($skills)) {
+            foreach ($skills as $skill) {
+                if (is_scalar($skill) && trim((string)$skill) !== '') {
+                    $hasSkill = true;
+                    break;
+                }
+
+                if (is_array($skill)) {
+                    $skillName = $skill['name'] ?? '';
+                    if (is_scalar($skillName) && trim((string)$skillName) !== '') {
+                        $hasSkill = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (!$hasSkill) {
+            error_log('Gemini marked CV ready without a confirmed skill.');
+            $ready = false;
+            $cv = null;
+            $reply = 'Để tạo CV, mình cần biết ít nhất một kỹ năng có thật của bạn. Bạn đã từng làm tốt việc gì trong môn học, dự án hoặc hoạt động nào?';
+        }
     }
 }
 
@@ -579,7 +609,7 @@ if (!$ready) {
  */
 jsonResponse(200, [
     'success' => true,
-    'reply' => trim((string)$result['reply']),
+    'reply' => $reply,
     'ready' => $ready,
     'cv' => $cv
 ]);
