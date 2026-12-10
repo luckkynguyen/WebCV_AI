@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
         $error = 'Vui lòng nhập email hợp lệ và mật khẩu.';
     } else {
-        $statement = $pdo->prepare('SELECT id, password FROM users WHERE email = :email LIMIT 1');
+        $statement = $pdo->prepare('SELECT id, password, session_version FROM users WHERE email = :email LIMIT 1');
         $statement->execute(['email' => $email]);
         $user = $statement->fetch();
 
@@ -30,6 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             session_regenerate_id(true);
             $_SESSION['user_id'] = (int) $user['id'];
             $_SESSION['user_email'] = $email;
+            $_SESSION['session_version'] = (int) $user['session_version'];
 
             header('Location: ' . $next);
             exit;
@@ -180,7 +181,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             Mật khẩu
                         </label>
 
-                        <a href="login.php">
+                        <a href="forgot-password.php">
                             Quên mật khẩu?
                         </a>
 
@@ -194,19 +195,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     >
 
                 </div>
-
-
-                <!-- REMEMBER -->
-
-                <label class="remember">
-
-                    <input type="checkbox">
-
-                    <span>
-                        Ghi nhớ đăng nhập
-                    </span>
-
-                </label>
 
 
                 <!-- BUTTON -->

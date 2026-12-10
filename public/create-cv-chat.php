@@ -44,6 +44,6 @@ $displayName = $chatUser['full_name'] ?? 'bạn';
     </div>
   </section>
 </main>
-<script src="js/chat.js?v=3"></script>
+<script src="js/chat.js?v=4"></script>
 </body>
 </html>

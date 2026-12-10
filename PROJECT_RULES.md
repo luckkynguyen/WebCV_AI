@@ -52,6 +52,7 @@ Dự án này là sản phẩm Đồ án 1 (Web App Tạo CV bằng Chat AI) đ�
   - `feature/user-authentication`
   - `feature/cv-management`
   - `fix/login-validation`
+- Ngoại lệ: khi chủ dự án phê duyệt rõ một đợt cải tiến tuần tự gồm nhiều nhóm công việc liên quan, có thể dùng chung một branch tổng hợp và tạo commit riêng cho từng nhóm. Trong đợt này không cần tạo Pull Request hoặc merge giữa các nhóm; sau khi hoàn thành và kiểm thử tổng thể, chỉ tạo một Pull Request để review và merge một lần. Các tính năng độc lập hoặc triển khai song song vẫn dùng branch riêng. Quy tắc yêu cầu chủ dự án phê duyệt commit, push và merge vẫn được giữ nguyên.
 - Trước khi đề xuất hoặc tạo Pull Request, AI phải kiểm tra code, chạy thử chức năng phù hợp và xem lại các file đã thay đổi.
 - AI không được tự merge vào `main` nếu chưa có sự cho phép của chủ dự án.
 - AI không được sử dụng `git push --force` trên `main` hoặc branch đang được thành viên khác sử dụng nếu chưa có sự thống nhất rõ ràng.

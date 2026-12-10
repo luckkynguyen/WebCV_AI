@@ -46,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['user_id'] = (int) $pdo->lastInsertId();
                 $_SESSION['user_email'] = $email;
                 $_SESSION['user_full_name'] = $fullName;
+                $_SESSION['session_version'] = 0;
 
                 setFlashMessage('success', 'Đăng ký thành công! Chào mừng bạn đến với CVAI.');
                 header('Location: dashboard.php');

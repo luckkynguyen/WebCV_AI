@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/chat-state.php';
 header('Content-Type: application/json; charset=utf-8');
 
 if (!isLoggedIn()) {
@@ -27,6 +28,15 @@ $title = trim((string)($input['title'] ?? 'CV mới'));
 $templateId = (int)($input['template_id'] ?? 1);
 if ($templateId < 1 || $templateId > 8) $templateId = 1;
 $id = isset($input['id']) && $input['id'] !== '' ? (int)$input['id'] : null;
+$chatSessionId = null;
+if (array_key_exists('chat_session_id', $input)) {
+    $chatSessionId = filter_var($input['chat_session_id'], FILTER_VALIDATE_INT);
+    if ($chatSessionId === false || $chatSessionId < 1 || $id !== null) {
+        http_response_code(422);
+        echo json_encode(['success' => false, 'message' => 'Phiên chat dùng để lưu CV không hợp lệ.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
 $data = $input['data'] ?? [];
 
 if ($title === '') {
@@ -67,7 +77,84 @@ $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 $userId = getCurrentUserId();
 
 try {
-    if ($id) {
+    if ($chatSessionId !== null) {
+        $pdo->beginTransaction();
+
+        $sessionCheck = $pdo->prepare(
+            'SELECT id, status, cv_id, chat_state
+             FROM chat_sessions
+             WHERE id = ? AND user_id = ?
+             LIMIT 1 FOR UPDATE'
+        );
+        $sessionCheck->execute([$chatSessionId, $userId]);
+        $chatSession = $sessionCheck->fetch();
+
+        if (!$chatSession) {
+            $pdo->rollBack();
+            http_response_code(404);
+            echo json_encode(['success' => false, 'message' => 'Phiên chat không tồn tại hoặc không thuộc tài khoản này.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        if ($chatSession['status'] === 'completed' && $chatSession['cv_id'] !== null) {
+            $existingCvId = (int) $chatSession['cv_id'];
+            $existingCv = $pdo->prepare('SELECT id FROM cvs WHERE id = ? AND user_id = ? LIMIT 1');
+            $existingCv->execute([$existingCvId, $userId]);
+
+            if ($existingCv->fetch()) {
+                $pdo->commit();
+                echo json_encode([
+                    'success' => true,
+                    'message' => 'CV đã được lưu trước đó.',
+                    'id' => $existingCvId,
+                    'redirect' => 'preview.php?id=' . $existingCvId,
+                ], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+        }
+
+        if ($chatSession['status'] !== 'in_progress') {
+            $pdo->rollBack();
+            http_response_code(409);
+            echo json_encode(['success' => false, 'message' => 'Phiên chat đã hoàn tất hoặc không còn hoạt động.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $chatState = decodeChatState((string) $chatSession['chat_state']);
+        $lastMessage = $chatState === null
+            ? null
+            : ($chatState['conversation'][count($chatState['conversation']) - 1] ?? null);
+        if (
+            $chatState === null
+            || !is_array($lastMessage)
+            || $lastMessage['role'] !== 'model'
+            || ($lastMessage['ready'] ?? false) !== true
+            || !is_array($lastMessage['cv'] ?? null)
+        ) {
+            $pdo->rollBack();
+            http_response_code(422);
+            echo json_encode(['success' => false, 'message' => 'AI chưa xác nhận rằng nội dung CV đã sẵn sàng.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $stmt = $pdo->prepare('INSERT INTO cvs (user_id, template_id, title, data) VALUES (?,?,?,?)');
+        $stmt->execute([$userId, $templateId, $title, $json]);
+        $id = (int) $pdo->lastInsertId();
+
+        $completeSession = $pdo->prepare(
+            "UPDATE chat_sessions
+             SET cv_id = ?, status = 'completed', current_step = 'completed',
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = ? AND user_id = ? AND status = 'in_progress'"
+        );
+        $completeSession->execute([$id, $chatSessionId, $userId]);
+
+        if ($completeSession->rowCount() !== 1) {
+            throw new RuntimeException('Chat session could not be completed after saving the CV.');
+        }
+
+        $pdo->commit();
+    } elseif ($id) {
         $check = $pdo->prepare('SELECT id FROM cvs WHERE id=? AND user_id=? LIMIT 1');
         $check->execute([$id, $userId]);
         if (!$check->fetch()) {
@@ -84,6 +171,9 @@ try {
     }
     echo json_encode(['success' => true, 'message' => 'Đã lưu CV', 'id' => $id, 'redirect' => 'preview.php?id=' . $id], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     error_log('save-cv.php: ' . $e->getMessage());
     http_response_code(500);
     echo json_encode(['success' => false, 'message' => 'Không thể lưu CV. Kiểm tra kết nối cơ sở dữ liệu.'], JSON_UNESCAPED_UNICODE);

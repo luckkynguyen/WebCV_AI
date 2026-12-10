@@ -1,10 +1,39 @@
 <?php
 
-require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/db.php';
 
 function isLoggedIn(): bool
 {
-    return isset($_SESSION['user_id']) && filter_var($_SESSION['user_id'], FILTER_VALIDATE_INT) !== false;
+    static $checkedUserId = null;
+    static $sessionIsValid = false;
+
+    if (!isset($_SESSION['user_id']) || filter_var($_SESSION['user_id'], FILTER_VALIDATE_INT) === false) {
+        return false;
+    }
+
+    $userId = (int) $_SESSION['user_id'];
+    if ($checkedUserId === $userId) {
+        return $sessionIsValid;
+    }
+    $checkedUserId = $userId;
+
+    if (!isset($_SESSION['session_version'])) {
+        $sessionIsValid = false;
+    } else {
+        global $pdo;
+        $statement = $pdo->prepare('SELECT session_version FROM users WHERE id = ? LIMIT 1');
+        $statement->execute([$userId]);
+        $user = $statement->fetch();
+        $sessionIsValid = $user !== false
+            && (int) $user['session_version'] === (int) $_SESSION['session_version'];
+    }
+
+    if (!$sessionIsValid) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+    }
+
+    return $sessionIsValid;
 }
 
 function setFlashMessage(string $type, string $message): void

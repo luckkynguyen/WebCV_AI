@@ -13,7 +13,19 @@ CREATE TABLE IF NOT EXISTS `users` (
     `full_name` VARCHAR(255) DEFAULT NULL,
     `email` VARCHAR(255) NOT NULL UNIQUE,
     `password` VARCHAR(255) NOT NULL,
+    `session_version` INT UNSIGNED NOT NULL DEFAULT 0,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Token đặt lại mật khẩu: mỗi tài khoản chỉ có một token còn hiệu lực.
+CREATE TABLE IF NOT EXISTS `password_reset_tokens` (
+    `user_id` INT NOT NULL PRIMARY KEY,
+    `token_hash` CHAR(64) NOT NULL UNIQUE,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    `expires_at` DATETIME NOT NULL,
+    CONSTRAINT `fk_password_reset_users`
+        FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+        ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 2. BẢNG TEMPLATES (Quản lý mẫu CV)
@@ -48,11 +60,12 @@ CREATE TABLE IF NOT EXISTS `chat_sessions` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,
     `user_id` INT NOT NULL,
     `cv_id` INT DEFAULT NULL,
-    `current_step` VARCHAR(50) DEFAULT 'personal',
-    `messages` JSON NOT NULL,
+    `current_step` VARCHAR(50) NOT NULL DEFAULT 'position',
+    `chat_state` JSON NOT NULL,
     `status` ENUM('in_progress', 'completed') DEFAULT 'in_progress',
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY `idx_chat_user_status_updated` (`user_id`, `status`, `updated_at`),
     CONSTRAINT `fk_chat_users` 
         FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) 
         ON DELETE CASCADE,
@@ -76,39 +89,3 @@ INSERT INTO `templates` (`id`, `name`, `thumbnail`, `description`, `is_active`) 
 (7, 'Elegant', 'css/cv-templates.css', 'Thanh lịch, tinh tế', 1),
 (8, 'ATS Friendly', 'css/cv-templates.css', 'Bố cục đơn giản, dễ đọc bởi hệ thống tuyển dụng', 1)
 ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `description` = VALUES(`description`);
-
--- Mật khẩu tài khoản mẫu testuser@gmail.com: 123456 (bcrypt hash)
-INSERT INTO `users` (`id`, `full_name`, `email`, `password`) VALUES
-(1, 'Nguyễn Văn A', 'testuser@gmail.com', '$2y$10$wT8v1R5j.yM7N1U8pGZJ3.5n9S8E0v3Q8K8v8W8X8Y8Z8A8B8C8D8')
-ON DUPLICATE KEY UPDATE `email` = VALUES(`email`);
-
--- Dữ liệu mẫu cho CV đầu tiên
-INSERT INTO `cvs` (`id`, `user_id`, `template_id`, `title`, `data`) VALUES
-(1, 1, 1, 'CV Nguyễn Văn A - Lập trình viên PHP', '{
-  "personal": {
-    "full_name": "Nguyễn Văn A",
-    "email": "testuser@gmail.com",
-    "phone": "0987654321",
-    "address": "Cần Thơ"
-  },
-  "objective": "Mong muốn trở thành Lập trình viên Backend PHP chuyên nghiệp.",
-  "education": [
-    {
-      "school": "Đại học Cần Thơ",
-      "major": "Công nghệ thông tin",
-      "period": "2022 - 2026",
-      "gpa": "3.5/4.0"
-    }
-  ],
-  "skills": ["PHP", "MySQL", "JavaScript", "HTML/CSS", "Git"],
-  "experience": [],
-  "projects": [
-    {
-      "name": "WebCV_AI",
-      "description": "Hệ thống tạo CV thông minh tích hợp AI.",
-      "tech_stack": ["PHP", "MySQL", "Gemini API"]
-    }
-  ],
-  "certificates": []
-}')
-ON DUPLICATE KEY UPDATE `title` = VALUES(`title`);

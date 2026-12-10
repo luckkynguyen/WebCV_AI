@@ -60,10 +60,10 @@ requireLogin();
                 </div>
 
                 <div class="filter">
-                    <button class="filter-btn active">Tất cả</button>
-                    <button class="filter-btn">Sinh viên</button>
-                    <button class="filter-btn">Kinh nghiệm</button>
-                    <button class="filter-btn">Sáng tạo</button>
+                    <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">Tất cả</button>
+                    <button class="filter-btn" type="button" data-filter="student" aria-pressed="false">Sinh viên</button>
+                    <button class="filter-btn" type="button" data-filter="experience" aria-pressed="false">Kinh nghiệm</button>
+                    <button class="filter-btn" type="button" data-filter="creative" aria-pressed="false">Sáng tạo</button>
                 </div>
             </div>
 
@@ -73,7 +73,7 @@ requireLogin();
 
 
                 <!-- CV 1 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="student experience">
 
                     <div class="cv-preview modern">
 
@@ -121,7 +121,7 @@ requireLogin();
 
 
                 <!-- CV 2 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="experience">
 
                     <div class="cv-preview professional">
 
@@ -172,7 +172,7 @@ requireLogin();
 
 
                 <!-- CV 3 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="student experience">
 
                     <div class="cv-preview simple">
 
@@ -213,7 +213,7 @@ requireLogin();
 
 
                 <!-- CV 4 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="creative">
 
                     <div class="cv-preview creative">
 
@@ -259,7 +259,7 @@ requireLogin();
 
 
                 <!-- CV 5 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="student">
 
                     <div class="cv-preview student">
 
@@ -303,7 +303,7 @@ requireLogin();
 
 
                 <!-- CV 6 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="experience">
 
                     <div class="cv-preview executive">
 
@@ -345,7 +345,7 @@ requireLogin();
 
 
                 <!-- CV 7 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="creative experience">
 
                     <div class="cv-preview elegant">
 
@@ -391,7 +391,7 @@ requireLogin();
 
 
                 <!-- CV 8 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="student experience">
 
                     <div class="cv-preview ats">
 
@@ -447,7 +447,7 @@ requireLogin();
     </main>
 
 
-    <script src="js/mau-cv.js"></script>
+    <script src="js/cv-templates.js"></script>
 
 </body>
 </html>

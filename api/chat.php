@@ -48,6 +48,7 @@ register_shutdown_function(static function () {
 
 require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/auth.php';
+require_once __DIR__ . '/../includes/chat-state.php';
 
 /**
  * Trả JSON về trình duyệt.
@@ -115,41 +116,6 @@ if (!isLoggedIn()) {
 }
 
 /**
- * Kiểm tra API key.
- */
-$geminiApiKey = defined('GEMINI_API_KEY') ? trim(GEMINI_API_KEY) : '';
-
-if (
-    $geminiApiKey === '' ||
-    in_array($geminiApiKey, ['DAN_API_KEY_MOI_VAO_DAY', 'YOUR_GEMINI_API_KEY_HERE'], true)
-) {
-    jsonResponse(503, [
-        'success' => false,
-        'message' => 'Bạn chưa nhập Gemini API key trong includes/config.php.'
-    ]);
-}
-
-/**
- * Kiểm tra API URL.
- */
-if (!defined('GEMINI_API_URL') || trim(GEMINI_API_URL) === '') {
-    jsonResponse(500, [
-        'success' => false,
-        'message' => 'Bạn chưa cấu hình GEMINI_API_URL trong includes/config.php.'
-    ]);
-}
-
-/**
- * Kiểm tra cURL.
- */
-if (!function_exists('curl_init')) {
-    jsonResponse(500, [
-        'success' => false,
-        'message' => 'PHP chưa bật extension cURL. Hãy bật extension=curl trong php.ini rồi khởi động lại Apache.'
-    ]);
-}
-
-/**
  * Đọc dữ liệu từ JavaScript.
  */
 $input = json_decode(file_get_contents('php://input'), true);
@@ -162,7 +128,8 @@ if (!is_array($input)) {
 }
 
 $message = trim((string)($input['message'] ?? ''));
-$history = $input['history'] ?? [];
+$sessionId = filter_var($input['session_id'] ?? null, FILTER_VALIDATE_INT);
+$requestId = trim((string)($input['request_id'] ?? ''));
 
 if ($message === '') {
     jsonResponse(422, [
@@ -178,15 +145,173 @@ if (safeLength($message) > 3000) {
     ]);
 }
 
-if (!is_array($history)) {
-    $history = [];
+if ($sessionId === false || $sessionId < 1 || !preg_match('/^[A-Za-z0-9._-]{8,80}$/', $requestId)) {
+    jsonResponse(422, [
+        'success' => false,
+        'message' => 'Phiên chat hoặc mã tin nhắn không hợp lệ.'
+    ]);
 }
 
 /**
- * Chỉ lấy tối đa 10 tin nhắn gần nhất.
- * Giúp giảm lượng dữ liệu gửi lên Gemini và tăng tốc độ phản hồi.
+ * Lưu tin nhắn người dùng trước khi gọi Gemini để không mất nội dung nếu API lỗi.
  */
-$history = array_slice($history, -10);
+$userId = (int) getCurrentUserId();
+deleteExpiredChatSessions($pdo, $userId);
+
+try {
+    $pdo->beginTransaction();
+
+    $sessionStatement = $pdo->prepare(
+        "SELECT id, current_step, chat_state
+         FROM chat_sessions
+         WHERE id = ? AND user_id = ? AND status = 'in_progress'
+         LIMIT 1 FOR UPDATE"
+    );
+    $sessionStatement->execute([(int) $sessionId, $userId]);
+    $session = $sessionStatement->fetch();
+
+    if (!$session) {
+        $pdo->rollBack();
+        jsonResponse(404, [
+            'success' => false,
+            'message' => 'Cuộc trò chuyện không tồn tại, đã hết hạn hoặc không thuộc tài khoản này.'
+        ]);
+    }
+
+    $chatState = decodeChatState((string) $session['chat_state']);
+    if ($chatState === null) {
+        throw new RuntimeException('Invalid chat_state JSON for chat session ' . (int) $session['id']);
+    }
+
+    $conversation = $chatState['conversation'];
+    $duplicateUserIndex = null;
+    $duplicateAssistant = null;
+
+    foreach ($conversation as $index => $item) {
+        if (
+            $item['role'] === 'user'
+            && ($item['request_id'] ?? null) === $requestId
+        ) {
+            $duplicateUserIndex = $index;
+            for ($responseIndex = $index + 1; $responseIndex < count($conversation); $responseIndex++) {
+                if (
+                    $conversation[$responseIndex]['role'] === 'model'
+                    && ($conversation[$responseIndex]['request_id'] ?? null) === $requestId
+                ) {
+                    $duplicateAssistant = $conversation[$responseIndex];
+                    break;
+                }
+            }
+            break;
+        }
+    }
+
+    if ($chatState['last_request_id'] === $requestId && $duplicateUserIndex === null) {
+        $pdo->commit();
+        jsonResponse(409, [
+            'success' => false,
+            'message' => 'Tin nhắn này đã được nhận. Hãy tải lại cuộc trò chuyện nếu chưa thấy câu trả lời.'
+        ]);
+    }
+
+    if ($duplicateAssistant !== null) {
+        $pdo->commit();
+        jsonResponse(200, [
+            'success' => true,
+            'session_id' => (int) $session['id'],
+            'reply' => $duplicateAssistant['text'],
+            'ready' => ($duplicateAssistant['ready'] ?? false) === true,
+            'cv' => $duplicateAssistant['cv'] ?? null,
+            'request_id' => $requestId,
+            'current_step' => $session['current_step'],
+            'collected_data' => $chatState['collected_data'],
+            'duplicate' => true,
+        ]);
+    }
+
+    if ($duplicateUserIndex !== null) {
+        $pdo->commit();
+        jsonResponse(409, [
+            'success' => false,
+            'message' => 'Tin nhắn này đang được xử lý. Hãy tải lại cuộc trò chuyện nếu chưa thấy câu trả lời.'
+        ]);
+    }
+
+    $lastIndex = count($conversation) - 1;
+    if (
+        $lastIndex >= 0
+        && $conversation[$lastIndex]['role'] === 'user'
+        && $conversation[$lastIndex]['text'] === $message
+    ) {
+        $conversation[$lastIndex]['request_id'] = $requestId;
+        $pendingIndex = $lastIndex;
+    } else {
+        $conversation[] = [
+            'role' => 'user',
+            'text' => $message,
+            'request_id' => $requestId,
+        ];
+        $pendingIndex = count($conversation) - 1;
+    }
+
+    $chatState['conversation'] = $conversation;
+    $chatState['last_request_id'] = $requestId;
+    $history = array_slice($conversation, 0, $pendingIndex);
+    $history = array_slice($history, -10);
+    $currentStep = (string) $session['current_step'];
+    $collectedData = $chatState['collected_data'];
+
+    $savePendingMessage = $pdo->prepare(
+        'UPDATE chat_sessions
+         SET chat_state = ?, updated_at = CURRENT_TIMESTAMP
+         WHERE id = ? AND user_id = ? AND status = ?'
+    );
+    $savePendingMessage->execute([
+        encodeChatState($chatState),
+        (int) $session['id'],
+        $userId,
+        'in_progress',
+    ]);
+    $pdo->commit();
+} catch (Throwable $exception) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    error_log('Chat message save failed: ' . $exception->getMessage());
+    jsonResponse(500, [
+        'success' => false,
+        'message' => 'Không thể lưu tin nhắn. Vui lòng thử lại sau.'
+    ]);
+}
+
+/**
+ * Kiểm tra cấu hình AI sau khi đã lưu tin nhắn người dùng.
+ */
+$geminiApiKey = defined('GEMINI_API_KEY') ? trim(GEMINI_API_KEY) : '';
+
+if (
+    $geminiApiKey === '' ||
+    in_array($geminiApiKey, ['DAN_API_KEY_MOI_VAO_DAY', 'YOUR_GEMINI_API_KEY_HERE'], true)
+) {
+    jsonResponse(503, [
+        'success' => false,
+        'message' => 'Bạn chưa nhập Gemini API key trong includes/config.php. Tin nhắn đã được lưu.'
+    ]);
+}
+
+if (!defined('GEMINI_API_URL') || trim(GEMINI_API_URL) === '') {
+    jsonResponse(500, [
+        'success' => false,
+        'message' => 'Bạn chưa cấu hình GEMINI_API_URL trong includes/config.php. Tin nhắn đã được lưu.'
+    ]);
+}
+
+if (!function_exists('curl_init')) {
+    jsonResponse(500, [
+        'success' => false,
+        'message' => 'PHP chưa bật extension cURL. Tin nhắn đã được lưu.'
+    ]);
+}
 
 $contents = [];
 
@@ -302,19 +427,23 @@ Không cần hỏi đủ tất cả mục mới được tạo CV. Có thể t�
 - Nội dung CV phải phù hợp sinh viên/mới đi làm nếu đó là tình trạng thật.
 
 # ĐỊNH DẠNG ĐẦU RA BẮT BUỘC
-Luôn chỉ trả về JSON hợp lệ, không Markdown, không văn bản ngoài JSON. Luôn có đủ 3 trường: reply, ready, cv.
+Luôn chỉ trả về JSON hợp lệ, không Markdown, không văn bản ngoài JSON. Luôn có đủ 5 trường: reply, ready, cv, current_step, collected_data.
 
 Khi đang trò chuyện:
 {
   "reply": "Một câu phản hồi thân thiện và một câu hỏi chính tiếp theo",
   "ready": false,
-  "cv": null
+  "cv": null,
+  "current_step": "position",
+  "collected_data": {}
 }
 
 Khi người dùng đã xác nhận tạo CV:
 {
   "reply": "CV đã được chuẩn bị. Bạn có thể bấm nút Tạo CV của tôi.",
   "ready": true,
+  "current_step": "confirmation",
+  "collected_data": {},
   "cv": {
     "title": "CV - Họ tên - Vị trí ứng tuyển",
     "template_id": 1,
@@ -338,6 +467,10 @@ Khi người dùng đã xác nhận tạo CV:
   }
 }
 
+current_step phải là một trong các giá trị: position, personal, education, experience, projects, skills, languages, certificates, objective, summary, confirmation.
+collected_data là object chứa những thông tin CV đã được người dùng xác nhận đến thời điểm hiện tại. Chỉ giữ các trường đã biết; không tự điền dữ liệu giả.
+Khi ready=true, collected_data phải chứa dữ liệu CV cuối cùng tương ứng với cv.data.
+
 QUY TẮC DỮ LIỆU CV
 - Chỉ đưa thông tin người dùng đã nói hoặc xác nhận.
 - Trường chưa có dữ liệu dùng chuỗi rỗng hoặc mảng rỗng. Có thể dùng [] nếu hoàn toàn không có mục tương ứng.
@@ -349,6 +482,23 @@ QUY TẮC DỮ LIỆU CV
 - template_id mặc định là 1; người dùng sẽ tự chọn một trong 8 bố cục ở bước hoàn tất sau phỏng vấn.
 - Nếu chưa đủ dữ liệu cơ bản hoặc chưa được xác nhận: ready=false và cv=null.
 PROMPT;
+
+$collectedDataForPrompt = $collectedData === [] ? (object) [] : $collectedData;
+$collectedDataJson = json_encode(
+    $collectedDataForPrompt,
+    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+);
+
+if ($collectedDataJson === false) {
+    jsonResponse(500, [
+        'success' => false,
+        'message' => 'Không thể chuẩn bị trạng thái cuộc trò chuyện.'
+    ]);
+}
+
+$systemInstruction .= "\n\n# TRẠNG THÁI ĐÃ LƯU\n"
+    . 'Bước hiện tại: ' . $currentStep . "\n"
+    . 'Dữ liệu đã thu thập: ' . $collectedDataJson;
 
 /**
  * Cấu hình yêu cầu gửi Gemini.
@@ -455,7 +605,7 @@ if ($response === false) {
     error_log('Gemini cURL error: ' . $curlError);
     jsonResponse(502, [
         'success' => false,
-        'message' => 'Không kết nối được máy chủ AI: ' . ($curlError !== '' ? $curlError : 'lỗi kết nối không xác định') . '. Kiểm tra mạng máy chủ/cURL rồi thử lại. Tin nhắn chưa được lưu vào lịch sử.'
+        'message' => 'Không kết nối được máy chủ AI: ' . ($curlError !== '' ? $curlError : 'lỗi kết nối không xác định') . '. Kiểm tra mạng máy chủ/cURL rồi thử lại. Tin nhắn đã được lưu.'
     ]);
 }
 
@@ -532,8 +682,24 @@ $result = json_decode($aiText, true);
  */
 if (
     !is_array($result) ||
-    !isset($result['reply']) ||
-    !array_key_exists('ready', $result)
+    !is_string($result['reply'] ?? null) ||
+    trim($result['reply']) === '' ||
+    !is_bool($result['ready'] ?? null) ||
+    !is_string($result['current_step'] ?? null) ||
+    !in_array($result['current_step'], [
+        'position',
+        'personal',
+        'education',
+        'experience',
+        'projects',
+        'skills',
+        'languages',
+        'certificates',
+        'objective',
+        'summary',
+        'confirmation',
+    ], true) ||
+    !is_array($result['collected_data'] ?? null)
 ) {
     error_log('Gemini returned invalid JSON: ' . $aiText);
 
@@ -549,6 +715,8 @@ if (
 $ready = ($result['ready'] === true);
 $cv = $result['cv'] ?? null;
 $reply = trim((string)$result['reply']);
+$currentStep = $result['current_step'];
+$collectedData = $result['collected_data'];
 
 /**
  * Chỉ chấp nhận CV có cấu trúc hợp lệ.
@@ -592,6 +760,7 @@ if ($ready) {
             error_log('Gemini marked CV ready without a confirmed skill.');
             $ready = false;
             $cv = null;
+            $currentStep = 'skills';
             $reply = 'Để tạo CV, mình cần biết ít nhất một kỹ năng có thật của bạn. Bạn đã từng làm tốt việc gì trong môn học, dự án hoặc hoạt động nào?';
         }
     }
@@ -602,14 +771,108 @@ if ($ready) {
  */
 if (!$ready) {
     $cv = null;
+} else {
+    $collectedData = $cv['data'];
 }
 
 /**
- * Trả kết quả cho JavaScript.
+ * Lưu câu trả lời AI sau khi API hoàn tất. Không giữ khóa DB trong lúc chờ Gemini.
  */
+$assistantMessage = [
+    'role' => 'model',
+    'text' => $reply,
+    'request_id' => $requestId,
+    'ready' => $ready,
+    'cv' => $cv,
+];
+
+try {
+    $pdo->beginTransaction();
+
+    $currentSessionStatement = $pdo->prepare(
+        "SELECT chat_state
+         FROM chat_sessions
+         WHERE id = ? AND user_id = ? AND status = 'in_progress'
+         LIMIT 1 FOR UPDATE"
+    );
+    $currentSessionStatement->execute([(int) $sessionId, $userId]);
+    $currentSession = $currentSessionStatement->fetch();
+
+    if (!$currentSession) {
+        $pdo->rollBack();
+        jsonResponse(409, [
+            'success' => false,
+            'message' => 'Cuộc trò chuyện đã được làm mới hoặc hoàn tất trước khi AI trả lời.'
+        ]);
+    }
+
+    $latestState = decodeChatState((string) $currentSession['chat_state']);
+    if ($latestState === null) {
+        throw new RuntimeException('Invalid chat_state JSON for chat session ' . (int) $sessionId);
+    }
+
+    if ($latestState['last_request_id'] !== $requestId) {
+        $pdo->rollBack();
+        jsonResponse(409, [
+            'success' => false,
+            'message' => 'Cuộc trò chuyện đã có tin nhắn mới hơn. Hãy tải lại trang để xem nội dung mới nhất.'
+        ]);
+    }
+
+    foreach ($latestState['conversation'] as $item) {
+        if (
+            $item['role'] === 'model'
+            && ($item['request_id'] ?? null) === $requestId
+        ) {
+            $pdo->commit();
+            jsonResponse(200, [
+                'success' => true,
+                'session_id' => (int) $sessionId,
+                'reply' => $item['text'],
+                'ready' => ($item['ready'] ?? false) === true,
+                'cv' => $item['cv'] ?? null,
+                'request_id' => $requestId,
+                'current_step' => $currentStep,
+                'collected_data' => $latestState['collected_data'],
+                'duplicate' => true,
+            ]);
+        }
+    }
+
+    $latestState['conversation'][] = $assistantMessage;
+    $latestState['collected_data'] = $collectedData;
+
+    $saveResponse = $pdo->prepare(
+        'UPDATE chat_sessions
+         SET current_step = ?, chat_state = ?, updated_at = CURRENT_TIMESTAMP
+         WHERE id = ? AND user_id = ? AND status = ?'
+    );
+    $saveResponse->execute([
+        $currentStep,
+        encodeChatState($latestState),
+        (int) $sessionId,
+        $userId,
+        'in_progress',
+    ]);
+    $pdo->commit();
+} catch (Throwable $exception) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    error_log('Chat response save failed: ' . $exception->getMessage());
+    jsonResponse(500, [
+        'success' => false,
+        'message' => 'Không thể lưu câu trả lời của AI. Tin nhắn của bạn vẫn được giữ lại.'
+    ]);
+}
+
 jsonResponse(200, [
     'success' => true,
+    'session_id' => (int) $sessionId,
+    'request_id' => $requestId,
     'reply' => $reply,
     'ready' => $ready,
-    'cv' => $cv
+    'cv' => $cv,
+    'current_step' => $currentStep,
+    'collected_data' => $collectedData,
 ]);

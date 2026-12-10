@@ -23,7 +23,17 @@ function getDBConnection() {
             $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
         } catch (PDOException $e) {
             error_log("Database Connection Error: " . $e->getMessage());
-            die("Lỗi kết nối Cơ sở dữ liệu: " . $e->getMessage());
+            http_response_code(500);
+            $message = 'Không thể kết nối cơ sở dữ liệu. Vui lòng thử lại sau.';
+
+            if (defined('APP_DEBUG') && APP_DEBUG) {
+                $sqlState = $e->errorInfo[0] ?? '';
+                if (is_string($sqlState) && preg_match('/^[A-Z0-9]{5}$/', $sqlState)) {
+                    $message .= ' (SQLSTATE ' . $sqlState . ').';
+                }
+            }
+
+            exit($message);
         }
     }
     

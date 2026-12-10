@@ -16,6 +16,17 @@ define('DB_NAME', 'cv_app');
 define('DB_USER', 'root');
 define('DB_PASS', '');
 define('DB_CHARSET', 'utf8mb4');
+define('APP_DEBUG', false);
+define('APP_BASE_URL', 'http://localhost/WebCV_AI/public');
+
+// Cấu hình SMTP để gửi email đặt lại mật khẩu.
+define('SMTP_HOST', '');
+define('SMTP_PORT', 587);
+define('SMTP_USERNAME', '');
+define('SMTP_PASSWORD', '');
+define('SMTP_ENCRYPTION', 'tls');
+define('SMTP_FROM_EMAIL', '');
+define('SMTP_FROM_NAME', 'WebCV AI');
 
 // Cấu hình Google Gemini API
 define('GEMINI_API_KEY', 'DAN_API_KEY_MOI_VAO_DAY');
