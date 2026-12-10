@@ -60,11 +60,12 @@ CREATE TABLE IF NOT EXISTS `chat_sessions` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,
     `user_id` INT NOT NULL,
     `cv_id` INT DEFAULT NULL,
-    `current_step` VARCHAR(50) DEFAULT 'personal',
-    `messages` JSON NOT NULL,
+    `current_step` VARCHAR(50) NOT NULL DEFAULT 'position',
+    `chat_state` JSON NOT NULL,
     `status` ENUM('in_progress', 'completed') DEFAULT 'in_progress',
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY `idx_chat_user_status_updated` (`user_id`, `status`, `updated_at`),
     CONSTRAINT `fk_chat_users` 
         FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) 
         ON DELETE CASCADE,
