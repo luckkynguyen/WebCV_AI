@@ -53,10 +53,10 @@ $userStmt=$pdo->prepare('SELECT full_name,email FROM users WHERE id=? LIMIT 1');
                 </div>
 
                 <div class="filter">
-                    <button class="filter-btn active">Tất cả</button>
-                    <button class="filter-btn">Sinh viên</button>
-                    <button class="filter-btn">Kinh nghiệm</button>
-                    <button class="filter-btn">Sáng tạo</button>
+                    <button class="filter-btn active" type="button" data-filter="all" aria-pressed="true">Tất cả</button>
+                    <button class="filter-btn" type="button" data-filter="student" aria-pressed="false">Sinh viên</button>
+                    <button class="filter-btn" type="button" data-filter="experience" aria-pressed="false">Kinh nghiệm</button>
+                    <button class="filter-btn" type="button" data-filter="creative" aria-pressed="false">Sáng tạo</button>
                 </div>
             </div>
 
@@ -66,7 +66,7 @@ $userStmt=$pdo->prepare('SELECT full_name,email FROM users WHERE id=? LIMIT 1');
 
 
                 <!-- CV 1 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="student experience">
 
                     <div class="cv-preview modern">
 
@@ -114,7 +114,7 @@ $userStmt=$pdo->prepare('SELECT full_name,email FROM users WHERE id=? LIMIT 1');
 
 
                 <!-- CV 2 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="experience">
 
                     <div class="cv-preview professional">
 
@@ -165,7 +165,7 @@ $userStmt=$pdo->prepare('SELECT full_name,email FROM users WHERE id=? LIMIT 1');
 
 
                 <!-- CV 3 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="student experience">
 
                     <div class="cv-preview simple">
 
@@ -206,7 +206,7 @@ $userStmt=$pdo->prepare('SELECT full_name,email FROM users WHERE id=? LIMIT 1');
 
 
                 <!-- CV 4 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="creative">
 
                     <div class="cv-preview creative">
 
@@ -252,7 +252,7 @@ $userStmt=$pdo->prepare('SELECT full_name,email FROM users WHERE id=? LIMIT 1');
 
 
                 <!-- CV 5 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="student">
 
                     <div class="cv-preview student">
 
@@ -296,7 +296,7 @@ $userStmt=$pdo->prepare('SELECT full_name,email FROM users WHERE id=? LIMIT 1');
 
 
                 <!-- CV 6 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="experience">
 
                     <div class="cv-preview executive">
 
@@ -338,7 +338,7 @@ $userStmt=$pdo->prepare('SELECT full_name,email FROM users WHERE id=? LIMIT 1');
 
 
                 <!-- CV 7 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="creative experience">
 
                     <div class="cv-preview elegant">
 
@@ -384,7 +384,7 @@ $userStmt=$pdo->prepare('SELECT full_name,email FROM users WHERE id=? LIMIT 1');
 
 
                 <!-- CV 8 -->
-                <div class="cv-card">
+                <div class="cv-card" data-categories="student experience">
 
                     <div class="cv-preview ats">
 
