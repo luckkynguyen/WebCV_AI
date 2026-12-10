@@ -16,6 +16,7 @@ define('DB_NAME', 'cv_app');
 define('DB_USER', 'root');
 define('DB_PASS', '');
 define('DB_CHARSET', 'utf8mb4');
+define('APP_DEBUG', false);
 
 // Cấu hình Google Gemini API
 define('GEMINI_API_KEY', 'DAN_API_KEY_MOI_VAO_DAY');
