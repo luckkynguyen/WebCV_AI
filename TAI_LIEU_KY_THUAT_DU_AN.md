@@ -4,8 +4,10 @@
 
 > Công nghệ: HTML + CSS + JavaScript + PHP (thuần) + MySQL
 > Quy mô: Nhóm 2 người
-> Môi trường: Chạy local (XAMPP/Laragon)
+> Môi trường: Chạy local bằng XAMPP
 > Thời gian: 12 tuần
+
+> **Trạng thái triển khai hiện tại:** Tài liệu này bắt đầu từ thiết kế ban đầu; các chi tiết dưới đây đã được cập nhật theo ứng dụng hiện tại. Website có 8 mẫu CV; chat lưu trạng thái trong `chat_sessions.chat_state`, giới hạn một chat đang làm trên mỗi tài khoản và dọn chat đang làm sau 90 ngày/đã hoàn tất sau 30 ngày. Đặt lại mật khẩu dùng email SMTP, token băm một lần dùng có hạn 30 phút và tăng `session_version` để vô hiệu hóa phiên đăng nhập cũ. Bộ lọc mẫu có nhóm Sinh viên, Kinh nghiệm và Sáng tạo. Xuất PDF hiện dùng hộp thoại in của trình duyệt (`window.print()`); dependency mPDF vẫn còn trong Composer nhưng không được dùng trong luồng này. Với database cũ, dùng các migration trong `database_migrations/`; không import lại schema như cách khởi tạo database mới.
 
 ## Mục lục
 
@@ -93,7 +95,7 @@ Tạo CV bằng form.
 
 Tạo CV bằng chat AI.
 
-Chọn 1 trong 2–3 template cố định.
+Chọn một trong 8 template CV.
 
 Xem trước CV (preview).
 
@@ -115,7 +117,7 @@ Hệ thống tuyển dụng, nhà tuyển dụng.
 
 AI tự sinh nội dung không có thật.
 
-Quản lý nhiều phiên chat phức tạp, lưu lịch sử chat dài hạn (chỉ lưu tạm trong session).
+Nhiều chat đang hoạt động đồng thời trên cùng một tài khoản; mỗi tài khoản hiện chỉ có một chat đang làm.
 
 ### 3. YÊU CẦU CHỨC NĂNG
 
@@ -145,18 +147,18 @@ Quản lý nhiều phiên chat phức tạp, lưu lịch sử chat dài hạn (c
 ▼
 [Apache + PHP]  ← controller chính
 │
-├──► [MySQL]       lưu users, templates, cvs, chat_sessions
+├──► [MySQL]       lưu users, password_reset_tokens, templates, cvs, chat_sessions
 ├──► [Gemini API]  gọi bằng cURL để xử lý ngôn ngữ
-└──► [mPDF]        xuất PDF từ HTML template
+└──► [Trình duyệt] xuất PDF qua hộp thoại in của trình duyệt
 ```
 
 #### 4.2. Vai trò các thành phần
 
-PHP: Điều phối mọi request, quản lý session, xác thực, gọi AI, kiểm tra JSON, truy vấn DB, render template, gọi mPDF.
+PHP: Điều phối request, xác thực, gọi AI, kiểm tra JSON, truy vấn DB và render template.
 
 AI (Gemini): Chỉ xử lý ngôn ngữ tự nhiên: hiểu câu trả lời, tạo câu hỏi tiếp theo, viết lại câu chữ, tạo JSON CV. Không lưu trạng thái.
 
-MySQL: Lưu thông tin người dùng, danh sách mẫu CV, dữ liệu CV và lịch sử hội thoại Chat AI trong bảng `chat_sessions`.
+MySQL: Lưu thông tin người dùng, token đặt lại mật khẩu, danh sách mẫu CV, dữ liệu CV và trạng thái hội thoại trong `chat_sessions`.
 
 HTML/CSS/JS: Giao diện và tương tác phía client.
 
@@ -172,25 +174,11 @@ Người dùng xem preview hoặc chỉnh sửa.
 
 #### 4.4. Luồng dữ liệu khi dùng chat AI
 
-Người dùng mở trang chat, AI gửi câu chào.
+Khi mở trang chat, JavaScript gọi `api/chat-session.php` để tải phiên đang làm hoặc tạo phiên mới. Tin nhắn được gửi đến `api/chat.php` cùng session ID và request ID.
 
-Người dùng trả lời.
+PHP kiểm tra quyền sở hữu, lưu tin nhắn người dùng vào `chat_state`, gọi Gemini bằng lịch sử lấy từ database, rồi lưu câu trả lời và trạng thái mới. Vì tin nhắn được lưu trước khi gọi Gemini, nội dung người dùng vẫn còn nếu nhà cung cấp AI lỗi.
 
-JS gửi tin nhắn đến api/chat.php.
-
-PHP nhận tin nhắn, lấy trạng thái hội thoại từ session, gọi Gemini API kèm lịch sử.
-
-AI trả lời (hỏi tiếp hoặc thông báo đủ thông tin).
-
-PHP cập nhật state, trả phản hồi cho JS hiển thị.
-
-Khi đủ thông tin, người dùng bấm "Tạo CV".
-
-JS gọi api/create-cv.php, PHP gọi AI để tạo JSON CV.
-
-PHP kiểm tra JSON, lưu vào database, trả về ID CV.
-
-Chuyển hướng sang trang preview.
+Khi AI xác nhận CV đã sẵn sàng, người dùng chọn mẫu và bấm hoàn tất. `api/save-cv.php` kiểm tra phiên chat và lưu CV trong cùng transaction với việc đánh dấu phiên hoàn tất. Tải lại trang sẽ khôi phục cuộc trò chuyện; bắt đầu chat khác cần xác nhận trước.
 
 ### 5. CÔNG NGHỆ SỬ DỤNG
 
@@ -202,8 +190,8 @@ Chuyển hướng sang trang preview.
 | Database | MySQL | Đã biết, dùng qua XAMPP/Laragon. |
 | Kết nối DB | PDO | Chống SQL injection. |
 | AI | Google Gemini API (miễn phí) | Có free tier, gọi qua cURL. |
-| PDF | mPDF | Chuyển HTML/CSS sang PDF, hỗ trợ font tiếng Việt. |
-| Quản lý thư viện | Composer | Cài mPDF. |
+| PDF hiện tại | Hộp thoại in của trình duyệt | Người dùng chọn Save as PDF; không gọi mPDF. |
+| Thư viện PHP | Composer | PHPMailer gửi email đặt lại mật khẩu; mPDF vẫn là dependency hiện có nhưng chưa dùng trong luồng PDF. |
 | Version control | Git | Quản lý code nhóm. |
 | Công cụ test API | Postman | Test endpoint. |
 
@@ -213,11 +201,15 @@ Chuyển hướng sang trang preview.
 ```sql
 CREATE TABLE users (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    full_name VARCHAR(255) DEFAULT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
+    session_version INT UNSIGNED NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
+
+`password_reset_tokens` lưu một token đang hiệu lực cho mỗi tài khoản; chỉ lưu SHA-256 hash và thời hạn hết hạn. Token hết hạn sau 30 phút, dùng một lần và bị xóa sau khi đổi mật khẩu.
 
 #### 6.2. Bảng `templates` (Quản lý mẫu CV)
 ```sql
@@ -252,11 +244,12 @@ CREATE TABLE chat_sessions (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     cv_id INT DEFAULT NULL,
-    current_step VARCHAR(50) DEFAULT 'personal',
-    messages JSON NOT NULL,
+    current_step VARCHAR(50) NOT NULL DEFAULT 'position',
+    chat_state JSON NOT NULL,
     status ENUM('in_progress', 'completed') DEFAULT 'in_progress',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_chat_user_status_updated (user_id, status, updated_at),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (cv_id) REFERENCES cvs(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -265,7 +258,8 @@ CREATE TABLE chat_sessions (
 **Ghi chú thiết kế:**
 - Cột `data` trong bảng `cvs` lưu toàn bộ dữ liệu CV chi tiết dạng JSON để đảm bảo tính linh hoạt tối đa.
 - Bảng `templates` cho phép quản lý mẫu CV động thay vì hardcode trong frontend.
-- Bảng `chat_sessions` cho phép lưu vết hội thoại AI, giúp người dùng không bị mất dữ liệu khi lỡ reload trang hoặc bị hết hạn session.
+- `chat_state` là JSON gồm `conversation`, `collected_data` và `last_request_id`; `current_step`, `status`, `user_id` và `cv_id` là các cột riêng.
+- Mỗi tài khoản có tối đa một chat `in_progress`. Chat đang làm hết hạn sau 90 ngày không hoạt động; chat `completed` hết hạn sau 30 ngày.
 
 #### 6.5. Định dạng JSON CV chính thức
 
@@ -423,17 +417,18 @@ Lưu ý: Nếu người dùng không có kinh nghiệm hoặc dự án, mảng 
 
 ### 7. API NỘI BỘ
 
-Tất cả endpoint nằm trong thư mục api/, nhận và trả JSON (trừ export-pdf.php trả file PDF).
+Các endpoint trong `api/` chủ yếu nhận/trả JSON. Danh sách dưới đây gồm cả endpoint cũ còn trong repository; luồng chat hiện tại dùng `chat-session.php`, `chat.php` và `save-cv.php`. Xuất PDF hiện dùng hộp thoại in ở `preview.php`.
 
 | Endpoint | Method | Chức năng | Tham số |
 | --- | --- | --- | --- |
-| api/chat.php | POST | Gửi tin nhắn tới AI, nhận câu trả lời | message |
+| api/chat-session.php | GET/POST | Tải/tạo phiên chat; chat mới cần xác nhận | action, confirmed |
+| api/chat.php | POST | Gửi tin nhắn tới AI, nhận câu trả lời | session_id, request_id, message |
 | api/create-cv.php | POST | Yêu cầu AI tạo JSON CV từ dữ liệu đã thu thập | Không cần (dùng session) |
-| api/save-cv.php | POST | Lưu CV từ form hoặc AI | data, template_id, title |
+| api/save-cv.php | POST | Lưu CV từ form hoặc chat đã sẵn sàng | data, template_id, title, chat_session_id |
 | api/load-cv.php | GET | Lấy dữ liệu CV của user | cv_id |
 | api/update-cv.php | POST | Cập nhật CV sau chỉnh sửa | cv_id, data, template_id, title |
 | api/delete-cv.php | POST | Xóa CV | cv_id |
-| api/export-pdf.php | GET | Xuất PDF từ CV | cv_id |
+| api/export-pdf.php | GET | Endpoint còn trong repository; luồng hiện tại không sử dụng | — |
 | api/get-templates.php | GET | Lấy danh sách template (tùy chọn) | Không |
 
 **Quy ước response JSON:**
@@ -454,7 +449,7 @@ json
 
 #### 8.1. Đăng ký / Đăng nhập
 
-Form gửi POST đến file PHP (vd: register.php, login.php).
+Form gửi POST đến file PHP (vd: register.php, login.php). Đặt lại mật khẩu qua `forgot-password.php`/`reset-password.php` dùng SMTP, token một lần có hạn 30 phút và tăng `session_version` để vô hiệu hóa phiên đăng nhập cũ.
 
 PHP kiểm tra, hash mật khẩu bằng password_hash().
 
@@ -478,7 +473,7 @@ Từ dashboard, người dùng chọn "Xem CV" để mở preview.php?cv_id=<id
 
 Trang create-cv-chat.php hiển thị khung chat.
 
-Khi mở trang, JS gọi api/chat.php với tin nhắn đầu tiên (hoặc để trống) để AI gửi câu chào.
+Khi mở trang, JS gọi `api/chat-session.php` để tải phiên hiện tại hoặc tạo một phiên chat mới.
 
 AI chào và hỏi thông tin từng bước (xem mục 10).
 
@@ -486,7 +481,7 @@ Mỗi lần người dùng gửi tin nhắn, JS gửi đến api/chat.php.
 
 api/chat.php:
 
-Lấy conversation và collected_data từ session.
+Lấy `conversation` và `collected_data` từ `chat_sessions.chat_state`, không từ PHP session.
 
 Thêm tin nhắn người dùng vào conversation.
 
@@ -494,19 +489,15 @@ Gọi Gemini API với system prompt + conversation.
 
 Nhận phản hồi từ AI (câu hỏi tiếp hoặc thông báo đủ thông tin).
 
-Cập nhật session.
+Lưu câu trả lời AI và trạng thái mới vào database sau khi nhận phản hồi.
 
 Trả về câu trả lời cho JS.
 
 Khi AI thông báo đã đủ thông tin (hoặc PHP nhận thấy đủ), JS hiển thị nút "Tạo CV".
 
-Người dùng bấm "Tạo CV" → gọi api/create-cv.php.
+Người dùng chọn mẫu và bấm hoàn tất → `api/save-cv.php` kiểm tra chat sẵn sàng, lưu CV và đánh dấu phiên chat hoàn tất trong một transaction.
 
-api/create-cv.php gọi AI lần cuối để tạo JSON CV từ dữ liệu đã thu thập.
-
-PHP kiểm tra JSON, lưu vào DB, trả về cv_id.
-
-Chuyển hướng sang preview.php?cv_id=<id>.
+Sau khi lưu thành công, trình duyệt chuyển đến trang preview của CV.
 
 #### 8.4. Chỉnh sửa CV
 
@@ -520,11 +511,7 @@ Từ dashboard, người dùng bấm nút xóa → JS gọi api/delete-cv.php 
 
 #### 8.6. Xuất PDF
 
-Từ trang preview, người dùng bấm nút "Xuất PDF".
-
-JS gửi request đến api/export-pdf.php?cv_id=<id>.
-
-PHP lấy dữ liệu CV, render HTML từ template tương ứng, dùng mPDF tạo file PDF và force download.
+Từ trang preview, nút **Xuất PDF** gọi `window.print()` để mở hộp thoại in. Người dùng chọn **Save as PDF**; ứng dụng hiện không gọi mPDF.
 
 ### 9. THIẾT KẾ GIAO DIỆN
 
@@ -560,57 +547,30 @@ Sử dụng Google Gemini API (miễn phí, có hạn mức).
 
 Gọi qua cURL trong PHP.
 
-Endpoint: https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=API_KEY
+Endpoint được cấu hình trong `GEMINI_API_URL` tại `includes/config.php`; API key được gửi ở header `x-goog-api-key`, không đặt trong URL. Model mặc định hiện cấu hình là `gemini-3.8-flash`.
 
 #### 10.2. Quản lý trạng thái hội thoại
 
-Trạng thái hội thoại được lưu trữ bền vững trong bảng **`chat_sessions`** của Database (và đồng bộ tạm trong `$_SESSION['chat_state']` để tối ưu tốc độ).
+Trạng thái hội thoại được lưu bền vững trong bảng **`chat_sessions`**; trình duyệt tải lại qua `api/chat-session.php`. Mỗi tài khoản có tối đa một phiên `in_progress`.
 
 Cấu trúc lưu trữ dữ liệu phiên chat:
 
 ```json
 {
-  "current_step": "personal",
-  "collected_data": {
-    "personal": {},
-    "education": [],
-    "skills": [],
-    "experience": [],
-    "projects": [],
-    "objective": ""
-  },
   "conversation": [
-    {"role": "assistant", "content": "..."},
-    {"role": "user", "content": "..."}
-  ]
+    {"role": "user", "text": "...", "request_id": "..."},
+    {"role": "model", "text": "...", "request_id": "...", "ready": false, "cv": null}
+  ],
+  "collected_data": {},
+  "last_request_id": "..."
 }
 ```
 
-PHP cập nhật `current_step` và ghi chú tin nhắn mới vào DB sau mỗi lượt trao đổi, giúp giữ nguyên vết hội thoại kể cả khi người dùng làm mới trang hoặc bị gián đoạn mạng.
+`current_step`, `status`, `user_id` và `cv_id` là các cột riêng. Chat đang làm được dọn sau 90 ngày không hoạt động; chat hoàn tất được dọn sau 30 ngày. Việc dọn dẹp diễn ra khi người dùng truy cập chat, không cần dịch vụ nền.
 
-PHP cập nhật current_step sau mỗi bước, dựa trên phản hồi AI hoặc logic riêng.
+#### 10.3. Quy trình phỏng vấn hiện tại
 
-#### 10.3. Luồng hỏi của AI (cố định)
-
-Chào hỏi, yêu cầu họ tên.
-
-Hỏi email.
-
-Hỏi số điện thoại.
-
-Hỏi học vấn (trường, ngành).
-
-Hỏi kỹ năng (ít nhất 1).
-
-Hỏi kinh nghiệm (nếu có).
-
-Hỏi dự án (nếu có).
-
-Hỏi mục tiêu nghề nghiệp (có thể để trống).
-
-Kiểm tra đủ thông tin, thông báo.
-
-Ghi chú: AI không tự ý nhảy bước; PHP quyết định bước tiếp theo dựa trên current_step và dữ liệu đã có. Tuy nhiên, AI có thể được phép linh hoạt hỏi thêm nếu câu trả lời chưa rõ.
+AI xác định vị trí ứng tuyển, thông tin liên hệ, học vấn, kinh nghiệm hoặc dự án và kỹ năng theo câu trả lời của người dùng; mỗi lượt chỉ hỏi một câu chính. Không bắt buộc ứng viên phải có kinh nghiệm, nhưng phải xác nhận ít nhất một kỹ năng có thật trước khi tạo CV. AI chỉ đặt `ready=true` khi người dùng đã xem nội dung tóm tắt và đồng ý tạo CV.
 
 #### 10.4. System Prompt (mẫu)
 
@@ -660,6 +620,8 @@ Nếu lỗi, thử gọi lại một lần hoặc thông báo lỗi cho người
 
 ### 11. XUẤT PDF
 
+> **Cách hoạt động hiện tại:** `preview.php` gọi `window.print()` để người dùng lưu PDF qua trình duyệt. Các bước mPDF dưới đây là thiết kế ban đầu, không phải luồng đang chạy; dependency mPDF vẫn được giữ trong Composer.
+
 #### 11.1. Thư viện
 
 Dùng mPDF (composer require mpdf/mpdf).
@@ -701,6 +663,8 @@ API key AI: Không commit lên Git; đặt trong file includes/config.php (đ
 Session: Kiểm tra session trước khi cho phép truy cập các trang yêu cầu đăng nhập.
 
 Validate dữ liệu: Kiểm tra required, email hợp lệ, độ dài trước khi lưu.
+
+Lỗi kết nối database được ghi chi tiết vào log máy chủ nhưng chỉ trả thông báo chung cho người dùng. Token đặt lại mật khẩu được lưu dưới dạng SHA-256 hash; SMTP credentials và Gemini API key chỉ nằm trong `includes/config.php` local.
 
 ### 13. CẤU TRÚC THƯ MỤC CHUẨN HÓA
 
@@ -811,7 +775,7 @@ Deliverable: Người dùng có thể chat với AI để tạo CV (ít nhất 
 
 **Tuần 9–10: Preview, template, xuất PDF**
 
-Tạo 2–3 template CV (templates/).
+Đã triển khai 8 template CV; trang chọn mẫu có bộ lọc Sinh viên, Kinh nghiệm và Sáng tạo.
 
 Tạo preview.php hiển thị CV theo template.
 
