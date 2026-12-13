@@ -7,7 +7,7 @@
 > Môi trường: Chạy local bằng XAMPP
 > Thời gian: 12 tuần
 
-> **Trạng thái triển khai hiện tại:** Tài liệu này bắt đầu từ thiết kế ban đầu; các chi tiết dưới đây đã được cập nhật theo ứng dụng hiện tại. Website có 8 mẫu CV; chat lưu trạng thái trong `chat_sessions.chat_state`, giới hạn một chat đang làm trên mỗi tài khoản và dọn chat đang làm sau 90 ngày/đã hoàn tất sau 30 ngày. Đặt lại mật khẩu dùng email SMTP, token băm một lần dùng có hạn 30 phút và tăng `session_version` để vô hiệu hóa phiên đăng nhập cũ. Bộ lọc mẫu có nhóm Sinh viên, Kinh nghiệm và Sáng tạo. Xuất PDF hiện dùng hộp thoại in của trình duyệt (`window.print()`); dependency mPDF vẫn còn trong Composer nhưng không được dùng trong luồng này. Với database cũ, dùng các migration trong `database_migrations/`; không import lại schema như cách khởi tạo database mới.
+> **Trạng thái triển khai:** Các chức năng gồm đăng ký/đăng nhập/đăng xuất, đổi mật khẩu khi đã đăng nhập, chat AI có lưu/khôi phục phiên, tạo và quản lý CV, 8 bố cục, xem trước và in ra PDF từ trình duyệt. Khôi phục mật khẩu qua email không nằm trong phạm vi phiên bản này. Chat chỉ lưu một phiên đang làm trên mỗi tài khoản; phiên đang làm được dọn sau 90 ngày, phiên hoàn tất sau 30 ngày khi người dùng mở chat. Cài mới dùng `database.sql`; cài đặt đã có dữ liệu phải dùng migration tương ứng, không import schema mới lên database đang dùng. PDF dùng `window.print()`; mPDF không còn là dependency. Template PHP rỗng/không được dùng đã bị loại bỏ; bố cục hiện được dựng trong `public/preview.php`.
 
 ## Mục lục
 
@@ -45,11 +45,9 @@
   - [10.2. Quản lý trạng thái hội thoại](#102-quản-lý-trạng-thái-hội-thoại)
   - [10.3. Luồng hỏi của AI (cố định)](#103-luồng-hỏi-của-ai-cố-định)
   - [10.4. System Prompt (mẫu)](#104-system-prompt-mẫu)
-  - [10.5. Tạo JSON CV từ AI](#105-tạo-json-cv-từ-ai)
+  - [10.5. Hoàn tất và lưu CV](#105-hoàn-tất-và-lưu-cv)
 - [11. XUẤT PDF](#11-xuất-pdf)
-  - [11.1. Thư viện](#111-thư-viện)
-  - [11.2. Quy trình](#112-quy-trình)
-  - [11.3. Lưu ý](#113-lưu-ý)
+  - [11.1. Lưu PDF](#111-lưu-pdf)
 - [12. BẢO MẬT](#12-bảo-mật)
 - [13. CẤU TRÚC THƯ MỤC CHUẨN HÓA](#13-cấu-trúc-thư-mục-chuẩn-hóa)
 - [14. KẾ HOẠCH TRIỂN KHAI 12 TUẦN](#14-kế-hoạch-triển-khai-12-tuần)
@@ -147,7 +145,7 @@ Nhiều chat đang hoạt động đồng thời trên cùng một tài khoản;
 ▼
 [Apache + PHP]  ← controller chính
 │
-├──► [MySQL]       lưu users, password_reset_tokens, templates, cvs, chat_sessions
+├──► [MySQL]       lưu users, templates, cvs, chat_sessions
 ├──► [Gemini API]  gọi bằng cURL để xử lý ngôn ngữ
 └──► [Trình duyệt] xuất PDF qua hộp thoại in của trình duyệt
 ```
@@ -158,7 +156,7 @@ PHP: Điều phối request, xác thực, gọi AI, kiểm tra JSON, truy vấn 
 
 AI (Gemini): Chỉ xử lý ngôn ngữ tự nhiên: hiểu câu trả lời, tạo câu hỏi tiếp theo, viết lại câu chữ, tạo JSON CV. Không lưu trạng thái.
 
-MySQL: Lưu thông tin người dùng, token đặt lại mật khẩu, danh sách mẫu CV, dữ liệu CV và trạng thái hội thoại trong `chat_sessions`.
+MySQL: Lưu thông tin người dùng, danh sách mẫu CV, dữ liệu CV và trạng thái hội thoại trong `chat_sessions`.
 
 HTML/CSS/JS: Giao diện và tương tác phía client.
 
@@ -185,13 +183,11 @@ Khi AI xác nhận CV đã sẵn sàng, người dùng chọn mẫu và bấm ho
 | Thành phần | Công nghệ | Lý do |
 | --- | --- | --- |
 | Frontend | HTML5, CSS3, JavaScript (vanilla) | Đã biết, không cần framework. |
-| CSS Framework | Bootstrap (tùy chọn, qua CDN) | Tăng tốc làm giao diện. |
 | Backend | PHP 8.x thuần | Đã học, chạy local dễ dàng. |
-| Database | MySQL | Đã biết, dùng qua XAMPP/Laragon. |
+| Database | MySQL hoặc MariaDB tương thích | Chạy qua Apache/MySQL trong XAMPP. |
 | Kết nối DB | PDO | Chống SQL injection. |
-| AI | Google Gemini API (miễn phí) | Có free tier, gọi qua cURL. |
+| AI | Google Gemini API | Gọi từ PHP bằng cURL; cần API key do người dùng tự cấu hình. |
 | PDF hiện tại | Hộp thoại in của trình duyệt | Người dùng chọn Save as PDF; không gọi mPDF. |
-| Thư viện PHP | Composer | PHPMailer gửi email đặt lại mật khẩu; mPDF vẫn là dependency hiện có nhưng chưa dùng trong luồng PDF. |
 | Version control | Git | Quản lý code nhóm. |
 | Công cụ test API | Postman | Test endpoint. |
 
@@ -209,7 +205,7 @@ CREATE TABLE users (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 ```
 
-`password_reset_tokens` lưu một token đang hiệu lực cho mỗi tài khoản; chỉ lưu SHA-256 hash và thời hạn hết hạn. Token hết hạn sau 30 phút, dùng một lần và bị xóa sau khi đổi mật khẩu.
+Người dùng có thể đổi mật khẩu trong trang tài khoản sau khi đăng nhập. Khôi phục mật khẩu qua email không nằm trong phạm vi phiên bản này.
 
 #### 6.2. Bảng `templates` (Quản lý mẫu CV)
 ```sql
@@ -417,19 +413,18 @@ Lưu ý: Nếu người dùng không có kinh nghiệm hoặc dự án, mảng 
 
 ### 7. API NỘI BỘ
 
-Các endpoint trong `api/` chủ yếu nhận/trả JSON. Danh sách dưới đây gồm cả endpoint cũ còn trong repository; luồng chat hiện tại dùng `chat-session.php`, `chat.php` và `save-cv.php`. Xuất PDF hiện dùng hộp thoại in ở `preview.php`.
+Các endpoint trong `api/` được dùng bởi form, chat và dashboard. Luồng chat hiện tại dùng `chat-session.php`, `chat.php` và `save-cv.php`; xuất PDF dùng hộp thoại in ở `preview.php`.
 
 | Endpoint | Method | Chức năng | Tham số |
 | --- | --- | --- | --- |
 | api/chat-session.php | GET/POST | Tải/tạo phiên chat; chat mới cần xác nhận | action, confirmed |
 | api/chat.php | POST | Gửi tin nhắn tới AI, nhận câu trả lời | session_id, request_id, message |
-| api/create-cv.php | POST | Yêu cầu AI tạo JSON CV từ dữ liệu đã thu thập | Không cần (dùng session) |
 | api/save-cv.php | POST | Lưu CV từ form hoặc chat đã sẵn sàng | data, template_id, title, chat_session_id |
-| api/load-cv.php | GET | Lấy dữ liệu CV của user | cv_id |
-| api/update-cv.php | POST | Cập nhật CV sau chỉnh sửa | cv_id, data, template_id, title |
-| api/delete-cv.php | POST | Xóa CV | cv_id |
-| api/export-pdf.php | GET | Endpoint còn trong repository; luồng hiện tại không sử dụng | — |
-| api/get-templates.php | GET | Lấy danh sách template (tùy chọn) | Không |
+| api/save-cv.php | POST | Tạo mới hoặc cập nhật CV | id (nếu sửa), data, template_id, title |
+| api/delete-cv.php | POST | Xóa CV; yêu cầu đăng nhập | id |
+| api/upload-avatar.php | POST | Tải ảnh đại diện lên cho CV | avatar |
+
+API cần đăng nhập trả HTTP 401 với JSON khi phiên hết hạn; riêng thao tác xóa CV từ form chuyển người dùng về đăng nhập.
 
 **Quy ước response JSON:**
 
@@ -449,7 +444,7 @@ json
 
 #### 8.1. Đăng ký / Đăng nhập
 
-Form gửi POST đến file PHP (vd: register.php, login.php). Đặt lại mật khẩu qua `forgot-password.php`/`reset-password.php` dùng SMTP, token một lần có hạn 30 phút và tăng `session_version` để vô hiệu hóa phiên đăng nhập cũ.
+Form gửi POST đến file PHP (vd: register.php, login.php). Đổi mật khẩu trong trang tài khoản yêu cầu mật khẩu hiện tại và tăng `session_version` để thu hồi các phiên đăng nhập cũ.
 
 PHP kiểm tra, hash mật khẩu bằng password_hash().
 
@@ -501,9 +496,9 @@ Sau khi lưu thành công, trình duyệt chuyển đến trang preview của CV
 
 #### 8.4. Chỉnh sửa CV
 
-Trang edit-cv.php nhận cv_id, lấy dữ liệu từ DB qua api/load-cv.php, điền vào form giống hệt form tạo CV.
+`edit-cv.php` chuyển tiếp sang `create-cv-form.php?id=...`; trang này đọc CV từ database theo user hiện tại và hiển thị form chỉnh sửa.
 
-Người dùng sửa và submit → gọi api/update-cv.php.
+Người dùng sửa và submit → gọi `api/save-cv.php` với CV ID hiện có.
 
 #### 8.5. Xóa CV
 
@@ -533,7 +528,7 @@ edit-cv.php: form chỉnh sửa.
 
 Template là file PHP chứa HTML/CSS, nhận dữ liệu JSON và hiển thị.
 
-Bố cục nên sử dụng table hoặc float để tương thích với mPDF, tránh flexbox/grid.
+Kiểm tra bản in ở khổ A4 và bảo đảm các nút điều khiển không xuất hiện trong bản PDF.
 
 Mỗi template có 2 phiên bản: một dùng cho preview (có thể dùng CSS hiện đại), một dùng cho PDF (CSS đơn giản). Hoặc dùng chung một CSS đơn giản để tiết kiệm thời gian.
 
@@ -588,73 +583,23 @@ Quy tắc:
 
 - Không hỏi quá 3 lần cùng một câu hỏi.
 
-#### 10.5. Tạo JSON CV từ AI
+#### 10.5. Hoàn tất và lưu CV
 
-Khi người dùng đồng ý tạo CV, api/create-cv.php gọi AI với prompt yêu cầu trả về JSON:
-
-Dựa trên thông tin đã thu thập, hãy tạo dữ liệu CV dưới dạng JSON theo cấu trúc:
-
-{
-
-"personal": {...},
-
-"objective": "...",
-
-"education": [...],
-
-"skills": [...],
-
-"experience": [...],
-
-"projects": [...],
-
-"certificates": [...]
-
-}
-
-Chỉ trả về JSON, không kèm văn bản khác.
-
-PHP nhận phản hồi, json_decode, kiểm tra các trường bắt buộc.
-
-Nếu lỗi, thử gọi lại một lần hoặc thông báo lỗi cho người dùng.
+`api/chat.php` lưu trạng thái CV đã sẵn sàng trong cuộc trò chuyện. `chat.js` cho người dùng chọn mẫu, ảnh đại diện và chứng chỉ, sau đó gửi dữ liệu cùng `chat_session_id` đến `api/save-cv.php`. API kiểm tra phiên chat đã sẵn sàng, lưu CV và đánh dấu phiên hoàn tất trong cùng transaction; phản hồi thành công điều hướng đến `preview.php?id=<id>`.
 
 ### 11. XUẤT PDF
 
-> **Cách hoạt động hiện tại:** `preview.php` gọi `window.print()` để người dùng lưu PDF qua trình duyệt. Các bước mPDF dưới đây là thiết kế ban đầu, không phải luồng đang chạy; dependency mPDF vẫn được giữ trong Composer.
+> **Cách hoạt động hiện tại:** `preview.php` dựng bản xem trước từ dữ liệu CV và bố cục mẫu trong trang, sau đó `window.print()` mở hộp thoại in để người dùng lưu PDF. Dự án không có endpoint xuất PDF phía máy chủ, bộ template PHP riêng hay thư viện PDF phía máy chủ.
 
-#### 11.1. Thư viện
+#### 11.1. Lưu PDF
 
-Dùng mPDF (composer require mpdf/mpdf).
+Người dùng chọn **Xuất PDF** tại trang xem trước, sau đó chọn **Save as PDF / Lưu dưới dạng PDF** trong hộp thoại in của trình duyệt. Chất lượng hiển thị phụ thuộc trình duyệt và thiết lập in; ứng dụng không tự tạo hay lưu tệp PDF trên máy chủ.
 
-Cấu hình font tiếng Việt nếu cần (mặc định đã hỗ trợ DejaVu).
-
-#### 11.2. Quy trình
-
-api/export-pdf.php nhận cv_id.
-
-Lấy dữ liệu CV từ DB.
-
-Load file template tương ứng (templates/templateX.php) và truyền dữ liệu.
-
-Render HTML.
-
-Khởi tạo mPDF: $mpdf = new \Mpdf\Mpdf(['mode' => 'utf-8', 'format' => 'A4']);
-
-$mpdf->WriteHTML($html);
-
-$mpdf->Output('CV_' . $fullName . '.pdf', 'D');
-
-#### 11.3. Lưu ý
-
-Template xuất PDF nên dùng CSS đơn giản, tránh flex/grid.
-
-Test sớm để phát hiện lỗi font, layout.
-
-### 12. BẢO MẬT
+### 12. BẢO MẬT VÀ GIỚI HẠN HIỆN TẠI
 
 SQL Injection: Luôn dùng PDO prepared statements.
 
-XSS: Dùng htmlspecialchars() khi hiển thị dữ liệu người dùng.
+XSS: Dùng `htmlspecialchars()` khi hiển thị dữ liệu và cờ `JSON_HEX_*` khi nhúng JSON vào trang form.
 
 Mật khẩu: Hash bằng password_hash() và kiểm tra bằng password_verify().
 
@@ -664,177 +609,57 @@ Session: Kiểm tra session trước khi cho phép truy cập các trang yêu c
 
 Validate dữ liệu: Kiểm tra required, email hợp lệ, độ dài trước khi lưu.
 
-Lỗi kết nối database được ghi chi tiết vào log máy chủ nhưng chỉ trả thông báo chung cho người dùng. Token đặt lại mật khẩu được lưu dưới dạng SHA-256 hash; SMTP credentials và Gemini API key chỉ nằm trong `includes/config.php` local.
+Lỗi kết nối database được ghi chi tiết vào log máy chủ nhưng chỉ trả thông báo chung cho người dùng. File `includes/config.php` là cấu hình local bị Git bỏ qua; chỉ commit file mẫu không chứa credential.
+
+**Giới hạn cần xử lý trước production:** Các form/API xác thực bằng cookie chưa có CSRF token; đăng nhập, chat và yêu cầu gửi email chưa có rate limit; cấu hình mặc định XAMPP dùng MySQL `root` không mật khẩu và website local chạy HTTP. Không mở website hoặc cổng MySQL ra Internet. Các giới hạn này ít ảnh hưởng khi chỉ demo trên `localhost`, nhưng phải xử lý trước khi triển khai công khai.
 
 ### 13. CẤU TRÚC THƯ MỤC CHUẨN HÓA
 
-cv-ai-webapp/
+WebCV_AI/
 
 ```text
-├── public/                       # Thư mục gốc web
-│   ├── index.php                 # Trang chủ / redirect
-│   ├── login.php
-│   ├── register.php
-│   ├── logout.php
-│   ├── dashboard.php             # Danh sách CV
-│   ├── create-cv-form.php        # Tạo CV bằng form
-│   ├── create-cv-chat.php        # Tạo CV bằng chat AI
-│   ├── edit-cv.php               # Chỉnh sửa CV
-│   ├── preview.php               # Xem trước CV
-│   ├── css/
-│   │   ├── style.css
-│   │   └── chat.css
-│   └── js/
-│       ├── form.js               # Xử lý form động
-│       ├── chat.js               # Xử lý chat
-│       └── preview.js            # Xử lý preview, chọn template
-├── includes/                     # Các file PHP dùng chung
-│   ├── config.php                # Cấu hình DB, API key
-│   ├── db.php                    # Kết nối PDO
-│   ├── auth.php                  # Kiểm tra đăng nhập
-│   ├── functions.php             # Hàm tiện ích
-│   └── pdf_generator.php         # Hàm xuất PDF
-├── templates/                    # Các template CV
-│   ├── template1.php
-│   ├── template2.php
-│   └── template3.php
-├── api/                          # Các endpoint xử lý AJAX
-│   ├── chat.php
-│   ├── create-cv.php
-│   ├── save-cv.php
-│   ├── load-cv.php
-│   ├── update-cv.php
-│   ├── delete-cv.php
-│   ├── export-pdf.php
-│   └── get-templates.php
-├── vendor/                       # Thư viện Composer (mPDF)
-├── .gitignore
-├── composer.json
-└── README.md
+├── api/                          # Endpoint CV, chat và tải ảnh
+├── database_migrations/          # Migration cho database đã tồn tại
+├── includes/                     # DB, auth, validation, chat state
+│   ├── config.example.php        # Mẫu cấu hình; sao chép thành config.php
+│   └── config.php                # Local-only, bị Git bỏ qua
+├── public/                       # Trang web, CSS/JS và ảnh tải lên
+├── database.sql                  # Schema mới và 8 mẫu CV
+├── .htaccess                     # Chặn truy cập file/thư mục nội bộ
+├── index.php                     # Chuyển tiếp đến public/home.php
+└── README.md                     # Hướng dẫn cài đặt, kiểm thử và bàn giao
 ```
 
 **Giải thích:**
 
-public/ chứa các file người dùng truy cập trực tiếp.
+`public/` chứa các trang người dùng truy cập trực tiếp.
 
-api/ nhận AJAX từ frontend, trả JSON.
+`api/` nhận request từ frontend, trả JSON hoặc xử lý biểu mẫu.
 
-includes/ chứa cấu hình và hàm dùng chung, không truy cập trực tiếp từ trình duyệt (nên đặt ngoài public/ để bảo mật).
+`includes/` nằm ngoài `public/`; `.htaccess` cũng chặn truy cập trực tiếp. File cấu hình có credential chỉ tồn tại local.
 
-templates/ chứa các mẫu CV, chỉ được include bởi preview hoặc export-pdf.
+`public/preview.php` dựng các bố cục từ dữ liệu CV; không dùng `templates/template*.php`.
 
-### 14. KẾ HOẠCH TRIỂN KHAI 12 TUẦN
+### 14. TRẠNG THÁI TRIỂN KHAI
 
-**Tuần 1–2: Khởi động, môi trường, database**
-
-Cài đặt XAMPP/Laragon, Composer.
-
-Tạo cấu trúc thư mục, file config.php, db.php.
-
-Tạo database và bảng.
-
-Xây dựng chức năng đăng ký/đăng nhập/đăng xuất (session).
-
-Deliverable: Đăng nhập/đăng ký hoạt động.
-
-**Tuần 3–4: Form nhập liệu và lưu CV (hướng A)**
-
-Thiết kế form create-cv-form.php với các trường.
-
-Viết JS để thêm/sửa/xóa các mục (học vấn, kỹ năng, kinh nghiệm, dự án).
-
-Tạo api/save-cv.php để lưu dữ liệu JSON.
-
-Tạo api/load-cv.php để load dữ liệu.
-
-Deliverable: Có thể tạo, lưu CV bằng form, xem lại trong dashboard.
-
-**Tuần 5–6: Dashboard, chỉnh sửa, xóa**
-
-Hoàn thiện dashboard liệt kê CV.
-
-Tạo edit-cv.php (form giống hệt tạo CV).
-
-Tạo api/update-cv.php, api/delete-cv.php.
-
-Deliverable: Quản lý CV đầy đủ (CRUD) bằng form.
-
-**Tuần 7–8: Tích hợp chat AI (hướng B)**
-
-Đăng ký Gemini API key (nếu chưa).
-
-Tạo api/chat.php: nhận tin nhắn, gọi AI, cập nhật session.
-
-Tạo create-cv-chat.php giao diện chat.
-
-Viết chat.js xử lý gửi/nhận tin nhắn.
-
-Tạo api/create-cv.php để AI tạo JSON CV.
-
-Deliverable: Người dùng có thể chat với AI để tạo CV (ít nhất là thu thập thông tin cơ bản).
-
-**Tuần 9–10: Preview, template, xuất PDF**
-
-Đã triển khai 8 template CV; trang chọn mẫu có bộ lọc Sinh viên, Kinh nghiệm và Sáng tạo.
-
-Tạo preview.php hiển thị CV theo template.
-
-Tạo api/export-pdf.php với mPDF.
-
-Deliverable: Xem trước CV, đổi template, tải PDF.
-
-**Tuần 11–12: Kiểm thử, bảo mật, báo cáo**
-
-Test toàn bộ luồng (form + chat).
-
-Rà soát lỗi bảo mật (SQL injection, XSS).
-
-Viết README hướng dẫn cài đặt.
-
-Viết báo cáo kỹ thuật, slide demo.
-
-Deliverable: Sản phẩm hoàn chỉnh, tài liệu, slide.
+Các chức năng chính đã có trong mã nguồn. Khôi phục mật khẩu qua email không nằm trong phạm vi phiên bản này. Kết quả kiểm thử và các thao tác cần làm thủ công được ghi trong README; xác nhận Gemini thật và thao tác Save as PDF cần thực hiện trên máy demo.
 
 ### 15. RỦI RO VÀ BIỆN PHÁP KHẮC PHỤC
 
-| Rủi ro | Mức độ | Biện pháp |
+| Rủi ro còn lại | Mức độ | Hướng xử lý |
 | --- | --- | --- |
-| AI trả JSON sai format | Cao | PHP json_decode kiểm tra, nếu lỗi gọi lại hoặc yêu cầu người dùng dùng form. |
-| AI hỏi lặp hoặc quên thông tin | Cao | PHP quản lý state chặt chẽ, lưu current_step, gửi kèm lịch sử ngắn gọn. |
-| Quota API miễn phí hết | Trung bình | Thông báo lỗi, fallback sang form. |
-| PDF lỗi layout | Cao | Dùng template dạng table, tránh flex/grid, test sớm. |
-| Không hiểu code do AI viết | Trung bình | Dành thời gian review, yêu cầu AI giải thích, tự code một số phần. |
-| Xung đột code nhóm | Trung bình | Dùng Git, phân nhánh, họp thường xuyên. |
-| Chậm tiến độ | Trung bình | Ưu tiên MVP hướng A trước, nếu không kịp thì vẫn có sản phẩm. |
+| Gemini quota, key hoặc model API không khả dụng | Ảnh hưởng demo AI | Kiểm tra key/quota và model; form CV vẫn là luồng dự phòng. |
+| CSRF và thiếu rate limit | Không phù hợp production | Bổ sung bảo vệ CSRF, giới hạn thử đăng nhập/chat trước khi mở công khai. |
+| PHP 8.0.30 trong XAMPP hiện tại đã hết hỗ trợ bảo mật | Chỉ demo local; không production | Dùng nhánh PHP còn được hỗ trợ và kiểm thử tương thích trước khi public. |
+| In PDF phụ thuộc trình duyệt | Cần thao tác người dùng | Chọn đúng khổ giấy và Save as PDF trong hộp thoại in. |
 
 ### 16. HƯỚNG DẪN CÀI ĐẶT VÀ CHẠY LOCAL
 
-Cài đặt XAMPP (hoặc Laragon) bao gồm Apache, PHP 8.x, MySQL.
-
-Clone project hoặc tạo cấu trúc thư mục như trên.
-
-Tạo database mới (ví dụ cv_app) và chạy các câu lệnh SQL ở mục 6.
-
-Cấu hình file includes/config.php: khai báo thông tin DB, API key Gemini.
-
-Chạy Composer: composer require mpdf/mpdf.
-
-Đặt document root trỏ vào thư mục public/ (hoặc cấu hình virtual host).
-
-Truy cập http://localhost/cv-ai-webapp/public/ và bắt đầu sử dụng.
-
-Viết README với đầy đủ các bước trên để giảng viên có thể tự chạy.
+Làm theo `README.md` để cài trên XAMPP: đặt checkout dưới `htdocs`, sao chép file cấu hình mẫu, import `database.sql` vào database mới, rồi truy cập thư mục dự án qua `http://localhost/<ten-thu-muc>/`. Apache cần bật `mod_rewrite` và `AllowOverride All`. Không đặt document root trực tiếp vào `public/`; cấu hình repository bảo vệ các file nội bộ tại thư mục gốc.
 
 ### 17. KẾT LUẬN
 
 Dự án “Web App Tạo CV bằng Chat AI” là một đồ án khả thi trong khuôn khổ môn học. Với sự kết hợp giữa form truyền thống và chat AI, nhóm có thể linh hoạt trong quá trình phát triển, đảm bảo luôn có sản phẩm hoàn chỉnh ngay cả khi phần AI gặp khó khăn. Kiến trúc PHP controller + AI language brain là điểm nhấn giúp nhóm dễ dàng bảo vệ trước hội đồng.
-
-### GHI CHÚ PHỐI HỢP NHÓM (TẠM THỜI)
-
-- Nhóm có 2 thành viên: một người phụ trách chính các phần BE, một người phụ trách chính các phần FE; các phần giao thoa sẽ phối hợp cùng làm.
-- Khi bắt đầu mỗi tuần, cần phân việc cho cả hai thành viên. Nếu nhiệm vụ của tuần chỉ tập trung vào một phía, thành viên còn lại có thể làm trước các công việc của tuần sau hoặc công việc hỗ trợ, miễn là không gây xung đột khi tích hợp.
-- Hai thành viên dùng chung database schema nhưng không bắt buộc dùng chung dữ liệu. Dữ liệu hiện tại chỉ phục vụ kiểm thử riêng; trước khi hoàn thiện và nộp dự án sẽ chuẩn bị dữ liệu fake phù hợp.
-- Đây là ghi chú phục vụ giai đoạn phát triển, cần rà soát và xóa trước khi hoàn thiện/nộp dự án.
 
 **PHỤ LỤC (TÙY CHỌN)**
 
@@ -842,7 +667,7 @@ Dự án “Web App Tạo CV bằng Chat AI” là một đồ án khả thi tro
 
 html
 
-<!-- templates/template1.php -->
+<!-- Ví dụ minh họa, không phải tệp template trong ứng dụng -->
 
 <!DOCTYPE html>
 

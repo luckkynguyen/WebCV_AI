@@ -53,7 +53,7 @@ function e($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 <main class="main">
 <header class="top"><div><h1><?= $id ? 'Chỉnh sửa CV' : 'Tạo CV mới' ?></h1><div class="muted">Thêm, sửa, xóa học vấn, kỹ năng, kinh nghiệm và dự án ngay trên form.</div></div><a class="btn secondary" href="dashboard.php#my-cvs">← Dashboard</a></header>
 <div class="layout"><section class="panel">
-<div class="notice">Dữ liệu được đóng gói thành JSON và lưu qua <b>api/save-cv.php</b>. Khi mở lại, form sẽ lấy dữ liệu qua <b>api/load-cv.php</b>.</div>
+<div class="notice">Dữ liệu CV được lưu qua <b>api/save-cv.php</b>. Khi sửa CV, trang tải dữ liệu từ database trước khi hiển thị form.</div>
 <form id="cvForm" data-cv-id="<?= $id ? (int)$id : '' ?>">
 <div class="field"><label>Tên CV *</label><input name="title" required value="<?=e($title)?>"></div>
 <div class="field"><label>Mẫu CV</label><select name="template_id"><option value="1" <?= $templateId===1?'selected':'' ?>>Modern</option><option value="2" <?= $templateId===2?'selected':'' ?>>Professional</option><option value="3" <?= $templateId===3?'selected':'' ?>>Simple</option><option value="4" <?= $templateId===4?'selected':'' ?>>Creative</option><option value="5" <?= $templateId===5?'selected':'' ?>>Student</option><option value="6" <?= $templateId===6?'selected':'' ?>>Executive</option><option value="7" <?= $templateId===7?'selected':'' ?>>Elegant</option><option value="8" <?= $templateId===8?'selected':'' ?>>ATS Friendly</option></select></div>
@@ -71,6 +71,6 @@ function e($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 <div class="section-title"><h2>Ngôn ngữ</h2></div><div class="field"><label>Nhập các ngôn ngữ, cách nhau bằng dấu phẩy</label><input name="languages" value="<?=e(implode(', ',is_array($data['languages']??null)?$data['languages']:[]))?>" placeholder="Tiếng Việt, Tiếng Anh"></div>
 <div class="actions"><button class="btn" type="submit">Lưu CV</button><a class="btn secondary" href="dashboard.php#my-cvs">Hủy</a><span class="status">Sau khi lưu, hệ thống mở trang xem lại CV.</span></div>
 </form></section></div></main>
-<script>window.initialCVData = <?=json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)?>;</script>
+<script>window.initialCVData = <?=json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR)?>;</script>
 <script src="js/form.js?v=3"></script>
 </body></html>

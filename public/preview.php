@@ -121,6 +121,7 @@ $contactHtml = implode(' <span>•</span> ', array_map('ph', $contact));
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title><?= ph($cv['title']) ?> | CVAI</title>
   <link rel="stylesheet" href="css/app-consistent.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="screen">
   <style>
     * {
       box-sizing: border-box
@@ -818,6 +819,69 @@ $contactHtml = implode(' <span>•</span> ', array_map('ph', $contact));
 
       .cv-sidebar {
         min-height: 297mm
+      }
+    }
+
+    @media screen {
+      .sheet {
+        font-family: "Be Vietnam Pro", "Noto Sans", "Segoe UI", Arial, sans-serif;
+        letter-spacing: normal;
+        word-spacing: normal
+      }
+
+      .sheet .cv-name,
+      .sheet .cv-job,
+      .sheet .contact,
+      .sheet .cv-section h2,
+      .sheet .plain-text,
+      .sheet .entry,
+      .sheet .chip {
+        letter-spacing: normal;
+        word-spacing: normal
+      }
+    }
+
+    @media print {
+      .sheet {
+        font-family: Inter, Arial, sans-serif
+      }
+
+      .sheet.executive,
+      .sheet.elegant {
+        font-family: Georgia, serif
+      }
+
+      .sheet.ats-friendly {
+        font-family: Arial, sans-serif
+      }
+
+      .sheet .cv-name {
+        letter-spacing: -.7px
+      }
+
+      .sheet .cv-section h2 {
+        letter-spacing: 1.35px
+      }
+
+      .sheet.simple .cv-name {
+        letter-spacing: 1px
+      }
+
+      .sheet.professional .cv-section h2 {
+        letter-spacing: .8px
+      }
+
+      .sheet.executive .cv-name {
+        font-family: Georgia, serif;
+        letter-spacing: 1.5px
+      }
+
+      .sheet.executive .cv-job {
+        letter-spacing: 1.3px
+      }
+
+      .sheet.ats-friendly .cv-section h2 {
+        letter-spacing: .5px
       }
     }
   </style>

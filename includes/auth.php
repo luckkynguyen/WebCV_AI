@@ -65,6 +65,27 @@ function requireLogin(): void
     }
 }
 
+function requireApiLogin(bool $jsonResponse = true): void
+{
+    if (isLoggedIn()) {
+        return;
+    }
+
+    if ($jsonResponse) {
+        http_response_code(401);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode([
+            'success' => false,
+            'message' => 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    setFlashMessage('info', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+    header('Location: ../public/login.php?next=dashboard.php');
+    exit;
+}
+
 function getCurrentUserId(): ?int
 {
     if (!isLoggedIn()) {

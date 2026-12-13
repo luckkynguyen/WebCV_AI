@@ -19,9 +19,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'profile') {
         $name = trim((string)($_POST['full_name'] ?? ''));
         if ($name === '') $errors[] = 'Vui lòng nhập họ và tên.';
+        if (mb_strlen($name, 'UTF-8') > 255) $errors[] = 'Họ và tên không được vượt quá 255 ký tự.';
         if (!$errors) {
             $stmt = $pdo->prepare('UPDATE users SET full_name = ? WHERE id = ?');
             $stmt->execute([$name, $userId]);
+            $_SESSION['user_full_name'] = $name;
             setFlashMessage('success', 'Đã cập nhật thông tin tài khoản.');
             header('Location: account.php');
             exit;
@@ -34,11 +36,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute([$userId]);
         $hash = (string)$stmt->fetchColumn();
         if (!password_verify($current, $hash)) $errors[] = 'Mật khẩu hiện tại không đúng.';
-        if (strlen($new) < 8) $errors[] = 'Mật khẩu mới phải có ít nhất 8 ký tự.';
+        if (mb_strlen($new, 'UTF-8') < 8) $errors[] = 'Mật khẩu mới phải có ít nhất 8 ký tự.';
         if ($new !== $confirm) $errors[] = 'Mật khẩu xác nhận không khớp.';
         if (!$errors) {
-            $stmt = $pdo->prepare('UPDATE users SET password = ? WHERE id = ?');
+            $stmt = $pdo->prepare('UPDATE users SET password = ?, session_version = session_version + 1 WHERE id = ?');
             $stmt->execute([password_hash($new, PASSWORD_DEFAULT), $userId]);
+            $versionStmt = $pdo->prepare('SELECT session_version FROM users WHERE id = ?');
+            $versionStmt->execute([$userId]);
+            $_SESSION['session_version'] = (int) $versionStmt->fetchColumn();
+            session_regenerate_id(true);
             setFlashMessage('success', 'Đổi mật khẩu thành công.');
             header('Location: account.php');
             exit;

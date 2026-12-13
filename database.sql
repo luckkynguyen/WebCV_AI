@@ -1,5 +1,5 @@
 -- ========================================================
--- WEBCV_AI DATABASE SCHEMA (OPTION A - UPGRADED 4 TABLES)
+-- WEBCV_AI DATABASE SCHEMA (FRESH INSTALL - 4 TABLES)
 -- ========================================================
 
 CREATE DATABASE IF NOT EXISTS `cv_app` 
@@ -15,17 +15,6 @@ CREATE TABLE IF NOT EXISTS `users` (
     `password` VARCHAR(255) NOT NULL,
     `session_version` INT UNSIGNED NOT NULL DEFAULT 0,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- Token đặt lại mật khẩu: mỗi tài khoản chỉ có một token còn hiệu lực.
-CREATE TABLE IF NOT EXISTS `password_reset_tokens` (
-    `user_id` INT NOT NULL PRIMARY KEY,
-    `token_hash` CHAR(64) NOT NULL UNIQUE,
-    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `expires_at` DATETIME NOT NULL,
-    CONSTRAINT `fk_password_reset_users`
-        FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
-        ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 2. BẢNG TEMPLATES (Quản lý mẫu CV)

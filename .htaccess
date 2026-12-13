@@ -1,0 +1,15 @@
+Options -Indexes
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "^(?:database(?:_update_templates)?\.sql|composer\.(?:json|lock)|(?:README(?:_[^.]+)?|PROJECT_RULES|TECHNICAL_DOCUMENTATION|TAI_LIEU_KY_THUAT_DU_AN)\.md|HUONG_DAN.*\.txt)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule (^|/)\.git(?:/|$) - [F,NC,L]
+    RewriteRule ^(?:includes|database_migrations|vendor)(?:/|$) - [F,NC,L]
+</IfModule>

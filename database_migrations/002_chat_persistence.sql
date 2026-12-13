@@ -1,4 +1,4 @@
--- Existing installations: run after 001_password_reset.sql, once only.
+-- Existing installations: run after 001_session_version.sql, once only.
 -- Keeps the legacy messages column and its data; new chat state is stored separately.
 USE `cv_app`;
 

@@ -21,8 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Vui lòng nhập họ tên hợp lệ.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Vui lòng nhập email hợp lệ.';
-    } elseif (mb_strlen($password) < 6) {
-        $error = 'Mật khẩu phải có ít nhất 6 ký tự.';
+    } elseif (mb_strlen($password) < 8) {
+        $error = 'Mật khẩu phải có ít nhất 8 ký tự.';
     } elseif ($password !== $passwordConfirmation) {
         $error = 'Mật khẩu xác nhận không khớp.';
     } else {
@@ -204,6 +204,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         name="password"
                         type="password"
                         placeholder="Tạo mật khẩu"
+                        minlength="8"
                         required
                     >
 
@@ -222,6 +223,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         name="password_confirmation"
                         type="password"
                         placeholder="Nhập lại mật khẩu"
+                        minlength="8"
                         required
                     >
 

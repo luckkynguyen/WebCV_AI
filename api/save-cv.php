@@ -25,9 +25,16 @@ if (!is_array($input)) {
 }
 
 $title = trim((string)($input['title'] ?? 'CV mới'));
-$templateId = (int)($input['template_id'] ?? 1);
-if ($templateId < 1 || $templateId > 8) $templateId = 1;
-$id = isset($input['id']) && $input['id'] !== '' ? (int)$input['id'] : null;
+$templateId = filter_var($input['template_id'] ?? 1, FILTER_VALIDATE_INT);
+$id = null;
+if (isset($input['id']) && $input['id'] !== '') {
+    $id = filter_var($input['id'], FILTER_VALIDATE_INT);
+    if ($id === false || $id < 1) {
+        http_response_code(422);
+        echo json_encode(['success' => false, 'message' => 'CV không hợp lệ.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
 $chatSessionId = null;
 if (array_key_exists('chat_session_id', $input)) {
     $chatSessionId = filter_var($input['chat_session_id'], FILTER_VALIDATE_INT);
@@ -44,9 +51,27 @@ if ($title === '') {
     echo json_encode(['success' => false, 'message' => 'Tên CV không được để trống'], JSON_UNESCAPED_UNICODE);
     exit;
 }
+if (mb_strlen($title, 'UTF-8') > 255) {
+    http_response_code(422);
+    echo json_encode(['success' => false, 'message' => 'Tên CV không được vượt quá 255 ký tự.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+if ($templateId === false || $templateId < 1) {
+    http_response_code(422);
+    echo json_encode(['success' => false, 'message' => 'Mẫu CV không hợp lệ.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 if (!is_array($data)) {
     http_response_code(422);
     echo json_encode(['success' => false, 'message' => 'data phải là object JSON'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+$templateCheck = $pdo->prepare('SELECT id FROM templates WHERE id = ? AND is_active = 1 LIMIT 1');
+$templateCheck->execute([$templateId]);
+if (!$templateCheck->fetch()) {
+    http_response_code(422);
+    echo json_encode(['success' => false, 'message' => 'Mẫu CV không tồn tại hoặc đã bị tắt.'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -73,7 +98,10 @@ if ($errors !== []) {
     exit;
 }
 
-$json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$json = json_encode(
+    $data,
+    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+);
 $userId = getCurrentUserId();
 
 try {

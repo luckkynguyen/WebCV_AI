@@ -5,7 +5,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ../public/dashboard.php');
     exit;
 }
-requireLogin();
+requireApiLogin(false);
 $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
 if (!$id) {
     setFlashMessage('error', 'CV không hợp lệ.');

@@ -181,10 +181,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             Mật khẩu
                         </label>
 
-                        <a href="forgot-password.php">
-                            Quên mật khẩu?
-                        </a>
-
                     </div>
 
                     <input
