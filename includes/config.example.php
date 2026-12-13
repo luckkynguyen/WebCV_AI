@@ -20,7 +20,9 @@ define('APP_DEBUG', false);
 
 // Cấu hình Google Gemini API
 define('GEMINI_API_KEY', 'DAN_API_KEY_MOI_VAO_DAY');
-define('GEMINI_API_URL', 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent');
+define('GEMINI_MODEL', 'gemini-3.8-flash');
+define('GEMINI_FALLBACK_MODELS', ['gemini-3.5-flash-lite']);
+define('GEMINI_API_URL', 'https://generativelanguage.googleapis.com/v1beta/models/' . GEMINI_MODEL . ':generateContent');
 
 // Cấu hình Session & Timezone
 if (session_status() === PHP_SESSION_NONE) {

@@ -10,7 +10,7 @@ $error = null;
 $email = '';
 $flash = getFlashMessage();
 $next = (string) ($_GET['next'] ?? $_POST['next'] ?? 'dashboard.php');
-$allowedNext = ['dashboard.php', 'create-cv-form.php', 'create-cv-chat.php', 'cv-templates.php', 'mau-cv.php'];
+$allowedNext = ['dashboard.php', 'create-cv-form.php', 'create-cv-chat.php', 'cv-templates.php'];
 if (!in_array($next, $allowedNext, true)) { $next = 'dashboard.php'; }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <header class="header">
 
-        <a href="home.html" class="logo">
+        <a href="home.php" class="logo">
             CV<span>AI</span>
         </a>
 

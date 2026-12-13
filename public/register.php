@@ -93,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <header class="header">
 
-        <a href="home.html" class="logo">
+        <a href="home.php" class="logo">
             CV<span>AI</span>
         </a>
 

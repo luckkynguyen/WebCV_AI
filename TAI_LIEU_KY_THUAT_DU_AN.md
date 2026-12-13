@@ -542,7 +542,7 @@ Sử dụng Google Gemini API (miễn phí, có hạn mức).
 
 Gọi qua cURL trong PHP.
 
-Endpoint được cấu hình trong `GEMINI_API_URL` tại `includes/config.php`; API key được gửi ở header `x-goog-api-key`, không đặt trong URL. Model mặc định hiện cấu hình là `gemini-3.8-flash`.
+Endpoint được cấu hình trong `GEMINI_API_URL` (dựng theo `GEMINI_MODEL`, với danh sách dự phòng `GEMINI_FALLBACK_MODELS`) tại `includes/config.php`; API key được gửi ở header `x-goog-api-key`, không đặt trong URL. Model chính mặc định hiện cấu hình là `gemini-3.8-flash` và model dự phòng là `gemini-3.5-flash-lite`.
 
 #### 10.2. Quản lý trạng thái hội thoại
 

@@ -6,7 +6,7 @@ $items = [
     ['dashboard.php', '⌂', 'Dashboard', ['dashboard.php']],
     ['dashboard.php#my-cvs', '▤', 'CV của tôi', ['preview.php', 'edit-cv.php']],
     ['create-cv-chat.php', '✦', 'Tạo CV với AI', ['create-cv-chat.php', 'create-cv-form.php']],
-    ['cv-templates.php', '▣', 'Mẫu CV', ['cv-templates.php', 'mau-cv.php']],
+    ['cv-templates.php', '▣', 'Mẫu CV', ['cv-templates.php']],
     ['account.php', '♙', 'Tài khoản', ['account.php']],
 ];
 ?>

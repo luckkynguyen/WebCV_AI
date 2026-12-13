@@ -1,7 +1,7 @@
 TANG TOC CHATBOT WEB CV AI
 
 Da dieu chinh trong ban nay:
-- Dung gemini-3.5-flash-lite lam model chinh, phu hop chat hoi dap ngan va can do tre thap.
+- Dung gemini-3.8-flash lam model chinh va gemini-3.5-flash-lite lam model du phong khi gap loi may chu tam thoi, phu hop chat hoi dap ngan va giu do tre thap.
 - Khong ep thinkingLevel trong generationConfig de tranh loi khong tuong thich giua cac model Gemini.
 - Chi thu mot model du phong khi model chinh gap loi may chu tam thoi.
 - Moi lan goi API co timeout 25 giay, tranh de mot luot chat treo qua lau.

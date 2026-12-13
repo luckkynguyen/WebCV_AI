@@ -20,7 +20,7 @@ PDF được tạo bằng hộp thoại in của trình duyệt (`window.print()
 
 ## Cài đặt mới bằng XAMPP
 
-1. Cài XAMPP có Apache, PHP và MySQL/MariaDB. Đặt thư mục dự án bên trong thư mục `htdocs` của XAMPP. Checkout hiện tại nằm trong `htdocs\WebCV_AI-ban-moi-nhat`; trong VS Code, mở đúng thư mục checkout này, không mở `public` hoặc một bản sao cũ.
+1. Cài XAMPP có Apache, PHP và MySQL/MariaDB. Đặt thư mục dự án bên trong thư mục `htdocs` của XAMPP. Checkout hiện tại nằm trong `htdocs\WebCV_AI`; trong VS Code, mở đúng thư mục checkout này, không mở `public` hoặc một bản sao cũ.
 2. Nếu dự án chưa có cấu hình local, sao chép `includes\config.example.php` thành `includes\config.php`. Nếu `config.php` đã tồn tại, **không ghi đè**; giữ nguyên credential và chỉ cập nhật các giá trị cần thiết.
 3. Trong `includes\config.php`, cấu hình `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`. Mặc định XAMPP là `localhost:3306`, database `cv_app`, user `root`, mật khẩu rỗng. Không đưa API key/mật khẩu thật vào Git.
 4. Bật Apache và MySQL trong XAMPP Control Panel. Apache phải bật `mod_rewrite` và cho phép `.htaccess` (`AllowOverride All`). Cấu hình trong repository đã được kiểm tra với thiết lập XAMPP này.
@@ -76,4 +76,4 @@ Một ghi chú cũ trong dự án cảnh báo API key từng xuất hiện trong
 
 ## Môi trường XAMPP đã kiểm tra
 
-Checkout trong `htdocs\WebCV_AI-ban-moi-nhat`; Apache 2.4.58, PHP 8.0.30, MariaDB 10.4.32. Apache `mod_rewrite`, `.htaccess`, PDO MySQL, cURL và mbstring đã được xác nhận hoạt động. Môi trường này dùng cho demo localhost; cần nâng PHP trước khi triển khai bên ngoài.
+Checkout trong `htdocs\WebCV_AI`; Apache 2.4.58, PHP 8.0.30, MariaDB 10.4.32. Apache `mod_rewrite`, `.htaccess`, PDO MySQL, cURL và mbstring đã được xác nhận hoạt động. Môi trường này dùng cho demo localhost; cần nâng PHP trước khi triển khai bên ngoài.

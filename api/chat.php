@@ -540,9 +540,15 @@ if ($requestBody === false) {
 $response = false;
 $status = 0;
 $curlError = '';
-$primaryModel = defined('GEMINI_MODEL') ? GEMINI_MODEL : 'gemini-3.8-flash';
+$primaryModel = defined('GEMINI_MODEL') && trim((string)GEMINI_MODEL) !== ''
+    ? trim((string)GEMINI_MODEL)
+    : (preg_match('#/models/([^/:]+):generateContent$#', GEMINI_API_URL, $urlMatches)
+        ? rawurldecode($urlMatches[1])
+        : 'gemini-3.8-flash');
 $fallbackModels = defined('GEMINI_FALLBACK_MODELS') && is_array(GEMINI_FALLBACK_MODELS)
-    ? GEMINI_FALLBACK_MODELS
+    ? array_values(array_filter(array_map(static function ($model) {
+        return is_string($model) ? trim($model) : '';
+    }, GEMINI_FALLBACK_MODELS)))
     : ['gemini-3.5-flash-lite'];
 $models = array_merge(
     [$primaryModel],

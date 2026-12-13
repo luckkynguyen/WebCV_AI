@@ -48,7 +48,7 @@ function homeEsc($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 
         <div class="header-button" id="accountHeader">
             <a href="<?= $user ? 'account.php' : 'login.php' ?>" class="btn-dangnhap"><?= $user ? homeEsc($displayName) : 'Đăng nhập' ?></a>
-            <a href="<?= $user ? 'create-cv-form.php' : 'register.php' ?>" class="btn-taocv"><?= $user ? 'Tạo CV' : 'Tạo CV' ?></a>
+            <a href="<?= $user ? 'create-cv-form.php' : 'register.php' ?>" class="btn-taocv">Tạo CV</a>
         </div>
 
     </header>
@@ -96,7 +96,7 @@ function homeEsc($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 
             <div class="home-buttons">
 
-                <a href="dashboard.php" class="button-primary">
+                <a href="<?= $user ? 'create-cv-form.php' : 'register.php' ?>" class="button-primary">
                     Tạo CV ngay →
                 </a>
 
@@ -110,7 +110,7 @@ function homeEsc($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 
                 <div class="info-item">
 
-                    <strong>10+</strong>
+                    <strong>8</strong>
 
                     <p>Mẫu CV</p>
 
@@ -344,7 +344,7 @@ function homeEsc($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 
             </p>
 
-            <a href="register.php" class="button-primary">
+            <a href="cv-templates.php" class="button-primary">
                 Xem tất cả mẫu →
             </a>
 
@@ -398,7 +398,7 @@ function homeEsc($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
                 của riêng bạn?
             </h2>
 
-            <a href="register.php" class="cta-button">
+            <a href="<?= $user ? 'create-cv-form.php' : 'register.php' ?>" class="cta-button">
                 Tạo CV miễn phí →
             </a>
 

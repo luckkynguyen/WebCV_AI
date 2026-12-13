@@ -314,7 +314,7 @@ $flash = getFlashMessage();
 
                         <!-- ĐÃ SỬA LINK -->
 
-                        <a href="cv-templates.html">
+                        <a href="cv-templates.php">
 
                             Tạo CV bằng Form
 
